@@ -3,37 +3,22 @@ import NIO
 import RxBlocking
 import RxSwift
 import XCTest
-@testable import V4TelemetryProbe
+@testable import Mavsdk
 
 private typealias PositionFrame = Mavsdk_Rpc_Telemetry_PositionResponse
 private typealias AttitudeFrame = Mavsdk_Rpc_Telemetry_AttitudeEulerResponse
 
-private final class TelemetryFixture: Mavsdk_Rpc_Telemetry_TelemetryServiceProvider {
-    let positions: [PositionFrame]
-    let attitudes: [AttitudeFrame]
-    let status: GRPCStatus
-    init(positions: [PositionFrame] = [], attitudes: [AttitudeFrame] = [], status: GRPCStatus = .ok) {
-        self.positions = positions
-        self.attitudes = attitudes
-        self.status = status
-    }
-    let interceptors: Mavsdk_Rpc_Telemetry_TelemetryServiceServerInterceptorFactoryProtocol? = nil
-
-    func subscribePosition(request: Mavsdk_Rpc_Telemetry_SubscribePositionRequest,
-                           context: StreamingResponseCallContext<PositionFrame>) -> EventLoopFuture<GRPCStatus> {
-        guard !positions.isEmpty else { return context.eventLoop.makeSucceededFuture(status) }
-        return context.sendResponses(positions).map { self.status }
-    }
-
-    func subscribeAttitudeEuler(request: Mavsdk_Rpc_Telemetry_SubscribeAttitudeEulerRequest,
-                                context: StreamingResponseCallContext<AttitudeFrame>) -> EventLoopFuture<GRPCStatus> {
-        guard !attitudes.isEmpty else { return context.eventLoop.makeSucceededFuture(status) }
-        return context.sendResponses(attitudes).map { self.status }
-    }
-}
-
 final class TelemetryProbeTests: XCTestCase {
-    private func withProbe(_ fixture: TelemetryFixture, _ test: (TelemetryProbe) throws -> Void) throws {
+    private func withProbe(
+        positions: [PositionFrame] = [],
+        attitudes: [AttitudeFrame] = [],
+        status: GRPCStatus = .ok,
+        _ test: (TelemetryProbe) throws -> Void
+    ) throws {
+        let fixture = GeneratedTelemetryIndexFixture()
+        fixture.subscribePositionReplies = positions
+        fixture.subscribeAttitudeEulerReplies = attitudes
+        fixture.terminalStatus = status
         let group = MultiThreadedEventLoopGroup(numberOfThreads: 2)
         defer { try? group.syncShutdownGracefully() }
         let server = try Server.insecure(group: group).withServiceProviders([fixture])
@@ -53,7 +38,7 @@ final class TelemetryProbeTests: XCTestCase {
         var second = first
         second.position.latitudeDeg = 30.001
         second.position.relativeAltitudeM = 2
-        try withProbe(.init(positions: [first, second])) { probe in
+        try withProbe(positions: [first, second]) { probe in
             let values = try probe.positions().toBlocking(timeout: 3).toArray()
             XCTAssertEqual(values.map(\.latitudeDeg), [30, 30.001])
             XCTAssertEqual(values.map(\.relativeAltitudeM), [0, 2])
@@ -67,7 +52,7 @@ final class TelemetryProbeTests: XCTestCase {
         var second = first
         second.attitudeEuler.yawDeg = 85
         second.attitudeEuler.timestampUs = 2_000
-        try withProbe(.init(attitudes: [first, second])) { probe in
+        try withProbe(attitudes: [first, second]) { probe in
             let values = try probe.attitudes().toBlocking(timeout: 3).toArray()
             XCTAssertEqual(values.map(\.yawDeg), [80, 85])
             XCTAssertEqual(values.map(\.timestampUs), [1_000, 2_000])
@@ -84,7 +69,7 @@ final class TelemetryProbeTests: XCTestCase {
     }
 
     func testMissingFramesAreRejected() throws {
-        try withProbe(.init(positions: [.init()], attitudes: [.init()])) { probe in
+        try withProbe(positions: [.init()], attitudes: [.init()]) { probe in
             XCTAssertThrowsError(try probe.positions().toBlocking(timeout: 3).toArray()) {
                 XCTAssertEqual($0 as? TelemetryProbeError, .missingPosition)
             }
@@ -99,7 +84,7 @@ final class TelemetryProbeTests: XCTestCase {
         position.position.latitudeDeg = 91
         var attitude = AttitudeFrame()
         attitude.attitudeEuler.yawDeg = .nan
-        try withProbe(.init(positions: [position], attitudes: [attitude])) { probe in
+        try withProbe(positions: [position], attitudes: [attitude]) { probe in
             XCTAssertThrowsError(try probe.positions().toBlocking(timeout: 3).toArray()) {
                 XCTAssertEqual($0 as? TelemetryProbeError, .invalidPosition)
             }
@@ -110,10 +95,72 @@ final class TelemetryProbeTests: XCTestCase {
     }
 
     func testServerErrorPropagates() throws {
-        try withProbe(.init(status: GRPCStatus(code: .unavailable, message: "fixture offline"))) { probe in
+        try withProbe(status: GRPCStatus(code: .unavailable, message: "fixture offline")) { probe in
             XCTAssertThrowsError(try probe.positions().toBlocking(timeout: 3).toArray()) {
                 XCTAssertEqual(($0 as? GRPCStatus)?.code, .unavailable)
             }
         }
+    }
+}
+
+// Validation helper lives only in the test module and uses the SDK wire types.
+private enum TelemetryProbeError: Error, Equatable {
+    case missingPosition
+    case missingAttitude
+    case invalidPosition
+    case invalidAttitude
+}
+
+private struct TelemetryProbe {
+    typealias Client = Mavsdk_Rpc_Telemetry_TelemetryServiceClient
+    typealias Position = Mavsdk_Rpc_Telemetry_Position
+    typealias Attitude = Mavsdk_Rpc_Telemetry_EulerAngle
+
+    let service: Client
+    private let scheduler = SerialDispatchQueueScheduler(qos: .default)
+
+    func positions() -> Observable<Position> {
+        receive(start: { callback in
+            service.subscribePosition(.init(), handler: callback)
+        }) { response in
+            guard response.hasPosition else { throw TelemetryProbeError.missingPosition }
+            let position = response.position
+            guard (-90...90).contains(position.latitudeDeg),
+                  (-180...180).contains(position.longitudeDeg),
+                  position.absoluteAltitudeM.isFinite, position.relativeAltitudeM.isFinite
+            else { throw TelemetryProbeError.invalidPosition }
+            return position
+        }
+    }
+
+    func attitudes() -> Observable<Attitude> {
+        receive(start: { callback in
+            service.subscribeAttitudeEuler(.init(), handler: callback)
+        }) { response in
+            guard response.hasAttitudeEuler else { throw TelemetryProbeError.missingAttitude }
+            let attitude = response.attitudeEuler
+            guard attitude.rollDeg.isFinite, attitude.pitchDeg.isFinite, attitude.yawDeg.isFinite
+            else { throw TelemetryProbeError.invalidAttitude }
+            return attitude
+        }
+    }
+
+    private func receive<Request, Response, Value>(
+        start: @escaping (@escaping (Response) -> Void) -> ServerStreamingCall<Request, Response>,
+        decode: @escaping (Response) throws -> Value
+    ) -> Observable<Value> {
+        Observable<Response>.create { observer in
+            let call = start { observer.onNext($0) }
+            call.status.whenComplete { result in
+                switch result {
+                case .success(let status) where status.code == .ok: observer.onCompleted()
+                case .success(let status): observer.onError(status)
+                case .failure(let error): observer.onError(error)
+                }
+            }
+            return Disposables.create { call.cancel(promise: nil) }
+        }
+        .observe(on: scheduler)
+        .map(decode)
     }
 }

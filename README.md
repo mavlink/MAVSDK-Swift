@@ -95,7 +95,18 @@ The source-compatibility comparison against [MAVSDK-Swift 1.2.0](https://github.
 - `Geofence.downloadGeofence()` is read-only. It distinguishes a valid empty response from a missing result.
 - An upstream-retired method can still compile and then return `LegacyRPCUnavailable`. Some older methods with incompatible request layouts return `IncompatibleV4WireAPI` instead of sending a different operation. Treat both as explicit capability limits. Do not substitute similarly named APIs with different meanings.
 
-See [the compatibility and validation notes](REVIVAL_REVIEW.md) for the affected API groups and known gaps. This branch does not claim that all native v4.4.0 endpoints have Swift wrappers.
+### Legacy endpoint limits
+
+| Affected group | What to expect with the v4.4 backend |
+| --- | --- |
+| Action maximum-speed getter and setter | The current-speed setter is not a replacement for a maximum-speed limit. |
+| Camera prepare and camera-attitude telemetry | Use v4 camera inventory and component addressing. Aircraft attitude does not substitute for camera orientation. |
+| Component information float-parameter routes | Check the applicable metadata and parameter APIs before migrating. |
+| FTP own component ID, reset and root-directory setters | No equivalent legacy route. Do not assume a successful no-op. |
+| Gimbal mode, pitch/yaw and pitch/yaw rate | Positive gimbal IDs are required where addressed operations are available; older ID-less calls are not equivalent. |
+| Legacy region-of-interest and shell adapters | Incompatible v4 wire contracts fail explicitly rather than sending or interpreting a different operation. |
+
+The older Swift methods remain callable where exposed, but return an explicit error when the native endpoint or wire contract is incompatible. Not all native v4.4.0 APIs have Swift wrappers.
 
 ## Build and verify
 
@@ -118,7 +129,11 @@ To enforce the 75% executable-line threshold for the Swift SDK on macOS, use the
 python3 verification-tools/coverage_gate.py /path/to/coverage-summary.json
 ```
 
-The gate counts both generated and handwritten executable lines in `Mavsdk` and `MavsdkServer`. It does not measure C++ inside the binary or feature parity. Run the Swift API comparison in the [validation notes](REVIVAL_REVIEW.md) independently of coverage.
+The gate counts both generated and handwritten executable lines in `Mavsdk` and `MavsdkServer`. It does not measure C++ inside the binary or feature parity. Check public source compatibility separately against the 1.2.0 baseline:
+
+```sh
+swift package diagnose-api-breaking-changes 7ddd47ce306a64232556e78bb629a615454bcf4b --targets Mavsdk MavsdkServer
+```
 
 For an Apple-platform integration check, add the candidate package to a minimal app and build both an iOS Simulator destination and a generic iOS Release destination at the declared iOS minimum. For a runtime smoke check, pin the same candidate on a Mac, use an isolated disarmed PX4 SITL instance, and verify multiple finite position and attitude samples and a disarmed report through the native backend. A successful app build, a passive simulator smoke test, and a physical-device test are different evidence; don't report one as another.
 
@@ -128,8 +143,26 @@ For an Apple-platform integration check, add the candidate package to a minimal 
 | --- | --- |
 | SwiftPM cannot fetch the framework | Confirm that GitHub Release downloads are reachable and that your checkout has the expected archive URL and checksum. Never bypass the checksum. |
 | The embedded backend starts but telemetry does not arrive | Confirm that the simulator is sending to the right UDP port on the Mac. A working local gRPC connection alone does not prove MAVLink packets arrived. |
-| An existing method fails with an explicit compatibility error | Check the retired-route and changed-contract tables in the validation notes before changing callers. |
+| An existing method fails with an explicit compatibility error | Check [Legacy endpoint limits](#legacy-endpoint-limits) before changing callers. |
 | A build complains about the deployment target | Check both the app target and selected toolchain against the package minimums, then rebuild without framework overrides. |
+
+## Regenerating the read-only v4 wrappers
+
+The Swift `ComponentMetadata` and `LogStreaming` facades are generated from the
+MAVSDK v4.4.0 protocol snapshot. They use Swift-specific templates to
+keep the existing Rx API, stream cancellation, and missing-payload checks.
+The templates intentionally expose only the supported observation operations.
+
+With `protoc` available, check out
+[MAVSDK-Proto at the v4.4.0 pin](https://github.com/mavlink/MAVSDK-Proto/tree/5c70fea5233b25db361107059cdeea80026cd98e)
+and install its `pb_plugins` package into an isolated Python environment:
+```sh
+python -m pip install /path/to/MAVSDK-Proto/pb_plugins
+bash Sources/Mavsdk/tools/generate_v4_observation_wrappers.sh /path/to/MAVSDK-Proto --check
+```
+
+Omit `--check` to regenerate just these two wrappers. This command does not
+regenerate the other Swift bindings.
 
 ## Contribute
 

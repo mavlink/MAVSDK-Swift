@@ -52,14 +52,6 @@ let package = Package(
       url: "https://github.com/mavlink/MAVSDK/releases/download/v4.4.0/mavsdk_server.xcframework.zip",
       checksum: "4a4b146c5839cd57cfdb387611548deaea87ada522c3b4974413f552f0a6a20d"
     ),
-    .target(name: "V4TelemetryProbe", dependencies: [
-      .product(name: "GRPC", package: "grpc-swift"),
-      .product(name: "RxSwift", package: "RxSwift")
-    ], exclude: ["telemetry_readonly.proto"]),
-    .testTarget(name: "V4TelemetryProbeTests", dependencies: [
-      "V4TelemetryProbe",
-      .product(name: "RxBlocking", package: "RxSwift")
-    ]),
     .testTarget(name: "MavsdkTests",
                 dependencies: [
                   "Mavsdk",

@@ -1,7 +1,7 @@
 import Foundation
 import SwiftProtobuf
 import XCTest
-@testable import V4TelemetryProbe
+@testable import Mavsdk
 
 final class V4TelemetryWireCompatibilityTests: XCTestCase {
     private func check<M: SwiftProtobuf.Message & Equatable>(
