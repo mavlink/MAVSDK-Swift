@@ -185,6 +185,7 @@ public class LogFiles {
             case fileOpenFailed
             ///  No system is connected.
             case noSystem
+            case cancelled
             case UNRECOGNIZED(Int)
 
             internal var rpcResult: Mavsdk_Rpc_LogFiles_LogFilesResult.Result {
@@ -205,6 +206,8 @@ public class LogFiles {
                     return .fileOpenFailed
                 case .noSystem:
                     return .noSystem
+                case .cancelled:
+                    return .cancelled
                 case .UNRECOGNIZED(let i):
                     return .UNRECOGNIZED(i)
                 }
@@ -228,6 +231,8 @@ public class LogFiles {
                     return .fileOpenFailed
                 case .noSystem:
                     return .noSystem
+                case .cancelled:
+                    return .cancelled
                 case .UNRECOGNIZED(let i):
                     return .UNRECOGNIZED(i)
                 }
@@ -279,168 +284,119 @@ public class LogFiles {
     }
 
 
-    /**
-     Get List of log files.
+    private static func checkedResult(
+        _ value: Mavsdk_Rpc_LogFiles_LogFilesResult, present: Bool
+    ) throws -> LogFilesResult {
+        guard present else { throw RuntimeLogFilesError("Missing log service result") }
+        return LogFilesResult.translateFromRpc(value)
+    }
 
-     
-     */
+    private static func requireSuccess(_ result: LogFilesResult) throws {
+        guard result.result == .success else {
+            throw LogFilesError(code: result.result, description: result.resultStr)
+        }
+    }
+
+    /// List available log files.
     public func getEntries() -> Single<[Entry]> {
-        return Single<[Entry]>.create { single in
-            let request = Mavsdk_Rpc_LogFiles_GetEntriesRequest()
-
-            
-
-            do {
-                let response = self.service.getEntries(request)
-
-                
-                let result = try response.response.wait().logFilesResult
-                if (result.result != Mavsdk_Rpc_LogFiles_LogFilesResult.Result.success) {
-                    single(.failure(LogFilesError(code: LogFilesResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-
-                    return Disposables.create()
-                }
-                
-
-    	    
-                    let entries = try response.response.wait().entries.map{ Entry.translateFromRpc($0) }
-                
-                single(.success(entries))
-            } catch {
-                single(.failure(error))
+        Single.create { single in
+            let call = self.service.getEntries(.init())
+            call.response.whenComplete { outcome in
+                single(outcome.flatMap { reply in
+                    Result {
+                        try Self.requireSuccess(Self.checkedResult(reply.logFilesResult, present: reply.hasLogFilesResult))
+                        return reply.entries.map(Entry.translateFromRpc)
+                    }
+                })
             }
-
-            return Disposables.create()
+            return Disposables.create { call.cancel(promise: nil) }
         }
     }
 
-
-
-
-    /**
-     Download log file.
-     */
-
+    /// Stream download progress with a terminal result from the v4 service.
     public func downloadLogFile(entry: Entry, path: String) -> Observable<ProgressData> {
-        return Observable.create { [unowned self] observer in
-            var request = Mavsdk_Rpc_LogFiles_SubscribeDownloadLogFileRequest()
-
-            
-                
-            request.entry = entry.rpcEntry
-                
-            
-                
-            request.path = path
-                
-            
-
-            let serverStreamingCall = self.service.subscribeDownloadLogFile(request, handler: { (response) in
-
-                
-                     
-                let downloadLogFile = ProgressData.translateFromRpc(response.progress)
-                
-
-                
-                let result = LogFilesResult.translateFromRpc(response.logFilesResult)
-
-                switch (result.result) {
-                case .success:
+        Observable<ProgressData>.create { observer in
+            let request = Mavsdk_Rpc_LogFiles_SubscribeDownloadLogFileRequest.with {
+                $0.entry = entry.rpcEntry
+                $0.path = path
+            }
+            // Handlers and terminal status execute on the gRPC call's event loop.
+            var finished = false
+            var receivedSuccess = false
+            let call = self.service.subscribeDownloadLogFile(request) { reply in
+                guard !finished, !receivedSuccess else { return }
+                do {
+                    let result = try Self.checkedResult(reply.logFilesResult, present: reply.hasLogFilesResult)
+                    switch result.result {
+                    case .success:
+                        receivedSuccess = true
+                    case .next:
+                        guard reply.hasProgress else { throw RuntimeLogFilesError("Missing log download progress") }
+                        observer.onNext(ProgressData.translateFromRpc(reply.progress))
+                    default:
+                        throw LogFilesError(code: result.result, description: result.resultStr)
+                    }
+                } catch {
+                    finished = true
+                    observer.onError(error)
+                }
+            }
+            call.status.whenComplete { status in
+                guard !finished else { return }
+                finished = true
+                switch status {
+                case .success(let value) where value.code == .ok && receivedSuccess:
                     observer.onCompleted()
-                case .next:
-                    observer.onNext(downloadLogFile)
-                default:
-                    observer.onError(LogFilesError(code: result.result, description: result.resultStr))
+                case .success(let value) where value.code == .ok:
+                    observer.onError(RuntimeLogFilesError("Log stream closed without a terminal result"))
+                case .success(let value):
+                    observer.onError(value)
+                case .failure(let error):
+                    observer.onError(error)
                 }
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
             }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeLogFilesError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+            return Disposables.create { call.cancel(promise: nil) }
+        }.observe(on: scheduler).share(replay: 1)
     }
 
-    /**
-     Download log file synchronously.
-
-     - Parameters:
-        - entry: Entry of the log file to download.
-        - path: Path of where to download log file to.
-     
-     */
+    /// Compatibility adapter for callers of the removed unary RPC.
+    @available(*, deprecated, message: "Use the Observable overload for v4 download progress.")
     public func downloadLogFile(entry: Entry, path: String) -> Single<ProgressData> {
-        return Single<ProgressData>.create { single in
-            var request = Mavsdk_Rpc_LogFiles_DownloadLogFileRequest()
+        let updates: Observable<ProgressData> = downloadLogFile(entry: entry, path: path)
+        return updates.ignoreElements().asCompletable().andThen(.just(ProgressData(progress: 1)))
+    }
 
-            
-                
-            request.entry = entry.rpcEntry
-                
-            
-                
-            request.path = path
-                
-            
-
-            do {
-                let response = self.service.downloadLogFile(request)
-
-                
-                let result = try response.response.wait().logFilesResult
-                if (result.result != Mavsdk_Rpc_LogFiles_LogFilesResult.Result.success) {
-                    single(.failure(LogFilesError(code: LogFilesResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-
-                    return Disposables.create()
+    /// Ask the v4 server to cancel an ongoing download.
+    public func cancelDownloadLogFile() -> Completable {
+        Completable.create { observer in
+            let call = self.service.cancelDownloadLogFile(.init())
+            call.response.whenComplete { outcome in
+                do {
+                    let reply = try outcome.get()
+                    try Self.requireSuccess(Self.checkedResult(reply.logFilesResult, present: reply.hasLogFilesResult))
+                    observer(.completed)
+                } catch {
+                    observer(.error(error))
                 }
-                
-
-    	    
-                    let progress = try ProgressData.translateFromRpc(response.response.wait().progress)
-                
-                single(.success(progress))
-            } catch {
-                single(.failure(error))
             }
-
-            return Disposables.create()
+            return Disposables.create { call.cancel(promise: nil) }
         }
     }
 
-    /**
-     Erase all log files.
-
-     
-     */
+    /// Erase all log files.
     public func eraseAllLogFiles() -> Completable {
-        return Completable.create { completable in
-            let request = Mavsdk_Rpc_LogFiles_EraseAllLogFilesRequest()
-
-            
-
-            do {
-                
-                let response = self.service.eraseAllLogFiles(request)
-
-                let result = try response.response.wait().logFilesResult
-                if (result.result == Mavsdk_Rpc_LogFiles_LogFilesResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(LogFilesError(code: LogFilesResult.Result.translateFromRpc(result.result), description: result.resultStr)))
+        Completable.create { observer in
+            let call = self.service.eraseAllLogFiles(.init())
+            call.response.whenComplete { outcome in
+                do {
+                    let reply = try outcome.get()
+                    try Self.requireSuccess(Self.checkedResult(reply.logFilesResult, present: reply.hasLogFilesResult))
+                    observer(.completed)
+                } catch {
+                    observer(.error(error))
                 }
-                
-            } catch {
-                completable(.error(error))
             }
-
-            return Disposables.create()
+            return Disposables.create { call.cancel(promise: nil) }
         }
     }
 }

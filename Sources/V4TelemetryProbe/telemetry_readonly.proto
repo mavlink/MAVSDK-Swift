@@ -1,0 +1,27 @@
+syntax = "proto3";
+package mavsdk.rpc.telemetry;
+import "mavsdk_options.proto";
+service TelemetryService {
+    rpc SubscribePosition(SubscribePositionRequest) returns(stream PositionResponse) {}
+    rpc SubscribeAttitudeEuler(SubscribeAttitudeEulerRequest) returns(stream AttitudeEulerResponse) {}
+}
+message SubscribePositionRequest {}
+message PositionResponse {
+    Position position = 1; // The next position
+}
+message SubscribeAttitudeEulerRequest {}
+message AttitudeEulerResponse {
+    EulerAngle attitude_euler = 1; // The next attitude (Euler)
+}
+message Position {
+    double latitude_deg = 1 [(mavsdk.options.default_value)="NaN"]; // Latitude in degrees (range: -90 to +90)
+    double longitude_deg = 2 [(mavsdk.options.default_value)="NaN"]; // Longitude in degrees (range: -180 to +180)
+    float absolute_altitude_m = 3 [(mavsdk.options.default_value)="NaN"]; // Altitude AMSL (above mean sea level) in metres
+    float relative_altitude_m = 4 [(mavsdk.options.default_value)="NaN"]; // Altitude relative to takeoff altitude in metres
+}
+message EulerAngle {
+    float roll_deg = 1 [(mavsdk.options.default_value)="NaN"]; // Roll angle in degrees, positive is banking to the right
+    float pitch_deg = 2 [(mavsdk.options.default_value)="NaN"]; // Pitch angle in degrees, positive is pitching nose up
+    float yaw_deg = 3 [(mavsdk.options.default_value)="NaN"]; // Yaw angle in degrees, positive is clock-wise seen from above
+    uint64 timestamp_us = 4; // Timestamp in microseconds
+}

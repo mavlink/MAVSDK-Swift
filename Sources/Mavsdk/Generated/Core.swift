@@ -97,33 +97,34 @@ public class Core {
 
 
     private func createConnectionStateObservable() -> Observable<ConnectionState> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Core_SubscribeConnectionStateRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeConnectionState(request, handler: { (response) in
-
-                
-                     
-                let connectionState = ConnectionState.translateFromRpc(response.connectionState)
-                
-
-                
-                observer.onNext(connectionState)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
+        Observable<ConnectionState>.create { [service] observer in
+            // The callbacks share the gRPC event loop. Report a terminal event only once.
+            var terminated = false
+            let call = service.subscribeConnectionState(.init()) { response in
+                guard !terminated else { return }
+                guard response.hasConnectionState else {
+                    terminated = true
+                    observer.onError(RuntimeCoreError("Connection-state update omitted its payload"))
+                    return
+                }
+                observer.onNext(ConnectionState.translateFromRpc(response.connectionState))
             }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeCoreError else { throw $0 }
+            call.status.whenComplete { outcome in
+                guard !terminated else { return }
+                terminated = true
+                switch outcome {
+                case .success(let status) where status.code == .ok:
+                    observer.onCompleted()
+                case .success(let status):
+                    observer.onError(status)
+                case .failure(let error):
+                    observer.onError(error)
+                }
             }
+            return Disposables.create { call.cancel(promise: nil) }
         }
-        .share(replay: 1)
+        .observe(on: scheduler)
+        .share(replay: 1, scope: .whileConnected)
     }
 
     /**
@@ -138,25 +139,18 @@ public class Core {
      
      */
     public func setMavlinkTimeout(timeoutS: Double) -> Completable {
-        return Completable.create { completable in
+        Completable.create { completable in
             var request = Mavsdk_Rpc_Core_SetMavlinkTimeoutRequest()
-
-            
-                
             request.timeoutS = timeoutS
-                
-            
-
-            do {
-                
-                let _ = try self.service.setMavlinkTimeout(request)
-                completable(.completed)
-                
-            } catch {
-                completable(.error(error))
+            let call = self.service.setMavlinkTimeout(request)
+            call.response.whenComplete { result in
+                switch result {
+                case .success: completable(.completed)
+                case .failure(let error): completable(.error(error))
+                }
             }
-
-            return Disposables.create()
+            return Disposables.create { call.cancel(promise: nil) }
         }
+        .observe(on: scheduler)
     }
 }

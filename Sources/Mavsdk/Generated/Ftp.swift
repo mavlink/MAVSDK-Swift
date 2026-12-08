@@ -145,6 +145,8 @@ public class Ftp {
             case protocolError
             ///  No system connected.
             case noSystem
+            /// Directory is not empty.
+            case directoryNotEmpty
             case UNRECOGNIZED(Int)
 
             internal var rpcResult: Mavsdk_Rpc_Ftp_FtpResult.Result {
@@ -175,6 +177,8 @@ public class Ftp {
                     return .protocolError
                 case .noSystem:
                     return .noSystem
+                case .directoryNotEmpty:
+                    return .directoryNotEmpty
                 case .UNRECOGNIZED(let i):
                     return .UNRECOGNIZED(i)
                 }
@@ -208,6 +212,8 @@ public class Ftp {
                     return .protocolError
                 case .noSystem:
                     return .noSystem
+                case .directoryNotEmpty:
+                    return .directoryNotEmpty
                 case .UNRECOGNIZED(let i):
                     return .UNRECOGNIZED(i)
                 }
@@ -397,42 +403,54 @@ public class Ftp {
         .share(replay: 1)
     }
 
-    /**
-     Lists items from a remote directory.
+    /// A typed record from a v4.3.0 directory listing.
+    public struct DirectoryEntry: Equatable {
+        public enum Kind: Equatable {
+            case unknown, file, directory, unrecognized(Int)
+        }
 
-     - Parameter remoteDir: The remote directory to list the contents for.
-     
-     */
-    public func listDirectory(remoteDir: String) -> Single<[String]> {
-        return Single<[String]>.create { single in
-            var request = Mavsdk_Rpc_Ftp_ListDirectoryRequest()
+        public let name: String
+        public let kind: Kind
+        public let sizeBytes: UInt64
+        public let modificationTimeSeconds: UInt64?
 
-            
-                
-            request.remoteDir = remoteDir
-                
-            
-
-            do {
-                let response = self.service.listDirectory(request)
-
-                
-                let result = try response.response.wait().ftpResult
-                if (result.result != Mavsdk_Rpc_Ftp_FtpResult.Result.success) {
-                    single(.failure(FtpError(code: FtpResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-
-                    return Disposables.create()
-                }
-                
-
-    	    let paths = try response.response.wait().paths
-                
-                single(.success(paths))
-            } catch {
-                single(.failure(error))
+        init(_ entry: Mavsdk_Rpc_Ftp_FilesystemEntry) {
+            name = entry.name
+            switch entry.entryType {
+            case .unknown: kind = .unknown
+            case .file: kind = .file
+            case .directory: kind = .directory
+            case .UNRECOGNIZED(let raw): kind = .unrecognized(raw)
             }
+            sizeBytes = entry.sizeBytes
+            modificationTimeSeconds = entry.modificationTimeS == 0 ? nil : entry.modificationTimeS
+        }
+    }
 
-            return Disposables.create()
+    /// Convenience projection of v4 directory entries to their names.
+    public func listDirectory(remoteDir: String) -> Single<[String]> {
+        directoryEntries(remoteDir: remoteDir).map { $0.map(\.name) }
+    }
+
+    /// List entry metadata in server order without transferring file content.
+    public func directoryEntries(remoteDir: String) -> Single<[DirectoryEntry]> {
+        Single.create { [service] single in
+            let request = Mavsdk_Rpc_Ftp_ListDirectoryRequest.with { $0.remoteDir = remoteDir }
+            let call = service.listDirectory(request)
+            call.response.whenComplete { outcome in
+                single(outcome.flatMap { reply in
+                    Result {
+                        guard reply.hasFtpResult else { throw RuntimeFtpError("Missing directory result") }
+                        let result = FtpResult.translateFromRpc(reply.ftpResult)
+                        guard result.result == .success else {
+                            throw FtpError(code: result.result, description: result.resultStr)
+                        }
+                        guard reply.hasData else { throw RuntimeFtpError("Missing directory listing") }
+                        return reply.data.entries.map(DirectoryEntry.init)
+                    }
+                })
+            }
+            return Disposables.create { call.cancel(promise: nil) }
         }
     }
 

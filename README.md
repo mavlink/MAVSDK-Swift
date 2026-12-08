@@ -136,3 +136,7 @@ Then, to generate the docs, run:
 ```
 bash Sources/Mavsdk/tools/generate_docs.sh
 ```
+
+## Swift revival review
+
+See [scope and validation notes](REVIVAL_REVIEW.md).

@@ -406,6 +406,9 @@ struct Mavsdk_Rpc_Camera_ListPhotosRequest {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Component ID
+  var componentID: Int32 = 0
+
   /// Which photos should be listed (all or since connection)
   var photosRange: Mavsdk_Rpc_Camera_PhotosRange = .all
 
@@ -438,7 +441,7 @@ struct Mavsdk_Rpc_Camera_ListPhotosResponse {
   fileprivate var _cameraResult: Mavsdk_Rpc_Camera_CameraResult? = nil
 }
 
-struct Mavsdk_Rpc_Camera_SubscribeInformationRequest {
+struct Mavsdk_Rpc_Camera_SubscribeCameraListRequest {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -448,26 +451,26 @@ struct Mavsdk_Rpc_Camera_SubscribeInformationRequest {
   init() {}
 }
 
-struct Mavsdk_Rpc_Camera_InformationResponse {
+struct Mavsdk_Rpc_Camera_CameraListResponse {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Camera information
-  var information: Mavsdk_Rpc_Camera_Information {
-    get {return _information ?? Mavsdk_Rpc_Camera_Information()}
-    set {_information = newValue}
+  /// Camera list
+  var cameraList: Mavsdk_Rpc_Camera_CameraList {
+    get {return _cameraList ?? Mavsdk_Rpc_Camera_CameraList()}
+    set {_cameraList = newValue}
   }
-  /// Returns true if `information` has been explicitly set.
-  var hasInformation: Bool {return self._information != nil}
-  /// Clears the value of `information`. Subsequent reads from it will return its default value.
-  mutating func clearInformation() {self._information = nil}
+  /// Returns true if `cameraList` has been explicitly set.
+  var hasCameraList: Bool {return self._cameraList != nil}
+  /// Clears the value of `cameraList`. Subsequent reads from it will return its default value.
+  mutating func clearCameraList() {self._cameraList = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
 
-  fileprivate var _information: Mavsdk_Rpc_Camera_Information? = nil
+  fileprivate var _cameraList: Mavsdk_Rpc_Camera_CameraList? = nil
 }
 
 struct Mavsdk_Rpc_Camera_SubscribeModeRequest {
@@ -485,12 +488,21 @@ struct Mavsdk_Rpc_Camera_ModeResponse {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Camera mode
-  var mode: Mavsdk_Rpc_Camera_Mode = .unknown
+  /// Mode update for camera
+  var update: Mavsdk_Rpc_Camera_ModeUpdate {
+    get {return _update ?? Mavsdk_Rpc_Camera_ModeUpdate()}
+    set {_update = newValue}
+  }
+  /// Returns true if `update` has been explicitly set.
+  var hasUpdate: Bool {return self._update != nil}
+  /// Clears the value of `update`. Subsequent reads from it will return its default value.
+  mutating func clearUpdate() {self._update = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
+
+  fileprivate var _update: Mavsdk_Rpc_Camera_ModeUpdate? = nil
 }
 
 struct Mavsdk_Rpc_Camera_SubscribeVideoStreamInfoRequest {
@@ -503,10 +515,13 @@ struct Mavsdk_Rpc_Camera_SubscribeVideoStreamInfoRequest {
   init() {}
 }
 
-struct Mavsdk_Rpc_Camera_VideoStreamInfoResponse {
+struct Mavsdk_Rpc_Camera_VideoStreamUpdate {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
+
+  /// Component ID
+  var componentID: Int32 = 0
 
   /// Video stream info
   var videoStreamInfo: Mavsdk_Rpc_Camera_VideoStreamInfo {
@@ -523,6 +538,28 @@ struct Mavsdk_Rpc_Camera_VideoStreamInfoResponse {
   init() {}
 
   fileprivate var _videoStreamInfo: Mavsdk_Rpc_Camera_VideoStreamInfo? = nil
+}
+
+struct Mavsdk_Rpc_Camera_VideoStreamInfoResponse {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Video stream update for camera
+  var update: Mavsdk_Rpc_Camera_VideoStreamUpdate {
+    get {return _update ?? Mavsdk_Rpc_Camera_VideoStreamUpdate()}
+    set {_update = newValue}
+  }
+  /// Returns true if `update` has been explicitly set.
+  var hasUpdate: Bool {return self._update != nil}
+  /// Clears the value of `update`. Subsequent reads from it will return its default value.
+  mutating func clearUpdate() {self._update = nil}
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _update: Mavsdk_Rpc_Camera_VideoStreamUpdate? = nil
 }
 
 struct Mavsdk_Rpc_Camera_SubscribeCaptureInfoRequest {
@@ -557,7 +594,7 @@ struct Mavsdk_Rpc_Camera_CaptureInfoResponse {
   fileprivate var _captureInfo: Mavsdk_Rpc_Camera_CaptureInfo? = nil
 }
 
-struct Mavsdk_Rpc_Camera_SubscribeStatusRequest {
+struct Mavsdk_Rpc_Camera_SubscribeStorageRequest {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -567,26 +604,26 @@ struct Mavsdk_Rpc_Camera_SubscribeStatusRequest {
   init() {}
 }
 
-struct Mavsdk_Rpc_Camera_StatusResponse {
+struct Mavsdk_Rpc_Camera_StorageResponse {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Camera status
-  var cameraStatus: Mavsdk_Rpc_Camera_Status {
-    get {return _cameraStatus ?? Mavsdk_Rpc_Camera_Status()}
-    set {_cameraStatus = newValue}
+  /// Camera's storage status
+  var update: Mavsdk_Rpc_Camera_StorageUpdate {
+    get {return _update ?? Mavsdk_Rpc_Camera_StorageUpdate()}
+    set {_update = newValue}
   }
-  /// Returns true if `cameraStatus` has been explicitly set.
-  var hasCameraStatus: Bool {return self._cameraStatus != nil}
-  /// Clears the value of `cameraStatus`. Subsequent reads from it will return its default value.
-  mutating func clearCameraStatus() {self._cameraStatus = nil}
+  /// Returns true if `update` has been explicitly set.
+  var hasUpdate: Bool {return self._update != nil}
+  /// Clears the value of `update`. Subsequent reads from it will return its default value.
+  mutating func clearUpdate() {self._update = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
 
-  fileprivate var _cameraStatus: Mavsdk_Rpc_Camera_Status? = nil
+  fileprivate var _update: Mavsdk_Rpc_Camera_StorageUpdate? = nil
 }
 
 struct Mavsdk_Rpc_Camera_SubscribeCurrentSettingsRequest {
@@ -604,12 +641,21 @@ struct Mavsdk_Rpc_Camera_CurrentSettingsResponse {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// List of current settings
-  var currentSettings: [Mavsdk_Rpc_Camera_Setting] = []
+  /// Current setting update per camera
+  var update: Mavsdk_Rpc_Camera_CurrentSettingsUpdate {
+    get {return _update ?? Mavsdk_Rpc_Camera_CurrentSettingsUpdate()}
+    set {_update = newValue}
+  }
+  /// Returns true if `update` has been explicitly set.
+  var hasUpdate: Bool {return self._update != nil}
+  /// Clears the value of `update`. Subsequent reads from it will return its default value.
+  mutating func clearUpdate() {self._update = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
+
+  fileprivate var _update: Mavsdk_Rpc_Camera_CurrentSettingsUpdate? = nil
 }
 
 struct Mavsdk_Rpc_Camera_SubscribePossibleSettingOptionsRequest {
@@ -627,12 +673,21 @@ struct Mavsdk_Rpc_Camera_PossibleSettingOptionsResponse {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// List of settings that can be changed
-  var settingOptions: [Mavsdk_Rpc_Camera_SettingOptions] = []
+  /// Possible setting update per camera
+  var update: Mavsdk_Rpc_Camera_PossibleSettingOptionsUpdate {
+    get {return _update ?? Mavsdk_Rpc_Camera_PossibleSettingOptionsUpdate()}
+    set {_update = newValue}
+  }
+  /// Returns true if `update` has been explicitly set.
+  var hasUpdate: Bool {return self._update != nil}
+  /// Clears the value of `update`. Subsequent reads from it will return its default value.
+  mutating func clearUpdate() {self._update = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
+
+  fileprivate var _update: Mavsdk_Rpc_Camera_PossibleSettingOptionsUpdate? = nil
 }
 
 struct Mavsdk_Rpc_Camera_SetSettingRequest {
@@ -987,6 +1042,9 @@ struct Mavsdk_Rpc_Camera_CaptureInfo {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Component ID
+  var componentID: Int32 = 0
+
   /// Location where the picture was taken
   var position: Mavsdk_Rpc_Camera_Position {
     get {return _position ?? Mavsdk_Rpc_Camera_Position()}
@@ -1075,6 +1133,9 @@ struct Mavsdk_Rpc_Camera_VideoStreamInfo {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
+
+  /// Stream ID
+  var streamID: Int32 = 0
 
   /// Video stream settings
   var settings: Mavsdk_Rpc_Camera_VideoStreamSettings {
@@ -1192,10 +1253,13 @@ extension Mavsdk_Rpc_Camera_VideoStreamInfo.VideoStreamSpectrum: CaseIterable {
 #endif  // swift(>=4.2)
 
 /// Information about the camera status.
-struct Mavsdk_Rpc_Camera_Status {
+struct Mavsdk_Rpc_Camera_Storage {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
+
+  /// Component ID
+  var componentID: Int32 = 0
 
   /// Whether video recording is currently in process
   var videoOn: Bool = false
@@ -1219,13 +1283,13 @@ struct Mavsdk_Rpc_Camera_Status {
   var mediaFolderName: String = String()
 
   /// Storage status
-  var storageStatus: Mavsdk_Rpc_Camera_Status.StorageStatus = .notAvailable
+  var storageStatus: Mavsdk_Rpc_Camera_Storage.StorageStatus = .notAvailable
 
   /// Storage ID starting at 1
   var storageID: UInt32 = 0
 
   /// Storage type
-  var storageType: Mavsdk_Rpc_Camera_Status.StorageType = .unknown
+  var storageType: Mavsdk_Rpc_Camera_Storage.StorageType = .unknown
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1330,9 +1394,9 @@ struct Mavsdk_Rpc_Camera_Status {
 
 #if swift(>=4.2)
 
-extension Mavsdk_Rpc_Camera_Status.StorageStatus: CaseIterable {
+extension Mavsdk_Rpc_Camera_Storage.StorageStatus: CaseIterable {
   // The compiler won't synthesize support with the UNRECOGNIZED case.
-  static let allCases: [Mavsdk_Rpc_Camera_Status.StorageStatus] = [
+  static var allCases: [Mavsdk_Rpc_Camera_Storage.StorageStatus] = [
     .notAvailable,
     .unformatted,
     .formatted,
@@ -1340,9 +1404,9 @@ extension Mavsdk_Rpc_Camera_Status.StorageStatus: CaseIterable {
   ]
 }
 
-extension Mavsdk_Rpc_Camera_Status.StorageType: CaseIterable {
+extension Mavsdk_Rpc_Camera_Storage.StorageType: CaseIterable {
   // The compiler won't synthesize support with the UNRECOGNIZED case.
-  static let allCases: [Mavsdk_Rpc_Camera_Status.StorageType] = [
+  static var allCases: [Mavsdk_Rpc_Camera_Storage.StorageType] = [
     .unknown,
     .usbStick,
     .sd,
@@ -1409,6 +1473,9 @@ struct Mavsdk_Rpc_Camera_SettingOptions {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Component ID
+  var componentID: Int32 = 0
+
   /// Name of the setting (machine readable)
   var settingID: String = String()
 
@@ -1431,6 +1498,9 @@ struct Mavsdk_Rpc_Camera_Information {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
+
+  /// Component ID
+  var componentID: Int32 = 0
 
   /// Name of the camera vendor
   var vendorName: String = String()
@@ -1481,16 +1551,17 @@ extension Mavsdk_Rpc_Camera_SetModeRequest: @unchecked Sendable {}
 extension Mavsdk_Rpc_Camera_SetModeResponse: @unchecked Sendable {}
 extension Mavsdk_Rpc_Camera_ListPhotosRequest: @unchecked Sendable {}
 extension Mavsdk_Rpc_Camera_ListPhotosResponse: @unchecked Sendable {}
-extension Mavsdk_Rpc_Camera_SubscribeInformationRequest: @unchecked Sendable {}
-extension Mavsdk_Rpc_Camera_InformationResponse: @unchecked Sendable {}
+extension Mavsdk_Rpc_Camera_SubscribeCameraListRequest: @unchecked Sendable {}
+extension Mavsdk_Rpc_Camera_CameraListResponse: @unchecked Sendable {}
 extension Mavsdk_Rpc_Camera_SubscribeModeRequest: @unchecked Sendable {}
 extension Mavsdk_Rpc_Camera_ModeResponse: @unchecked Sendable {}
 extension Mavsdk_Rpc_Camera_SubscribeVideoStreamInfoRequest: @unchecked Sendable {}
+extension Mavsdk_Rpc_Camera_VideoStreamUpdate: @unchecked Sendable {}
 extension Mavsdk_Rpc_Camera_VideoStreamInfoResponse: @unchecked Sendable {}
 extension Mavsdk_Rpc_Camera_SubscribeCaptureInfoRequest: @unchecked Sendable {}
 extension Mavsdk_Rpc_Camera_CaptureInfoResponse: @unchecked Sendable {}
-extension Mavsdk_Rpc_Camera_SubscribeStatusRequest: @unchecked Sendable {}
-extension Mavsdk_Rpc_Camera_StatusResponse: @unchecked Sendable {}
+extension Mavsdk_Rpc_Camera_SubscribeStorageRequest: @unchecked Sendable {}
+extension Mavsdk_Rpc_Camera_StorageResponse: @unchecked Sendable {}
 extension Mavsdk_Rpc_Camera_SubscribeCurrentSettingsRequest: @unchecked Sendable {}
 extension Mavsdk_Rpc_Camera_CurrentSettingsResponse: @unchecked Sendable {}
 extension Mavsdk_Rpc_Camera_SubscribePossibleSettingOptionsRequest: @unchecked Sendable {}
@@ -1513,9 +1584,9 @@ extension Mavsdk_Rpc_Camera_VideoStreamSettings: @unchecked Sendable {}
 extension Mavsdk_Rpc_Camera_VideoStreamInfo: @unchecked Sendable {}
 extension Mavsdk_Rpc_Camera_VideoStreamInfo.VideoStreamStatus: @unchecked Sendable {}
 extension Mavsdk_Rpc_Camera_VideoStreamInfo.VideoStreamSpectrum: @unchecked Sendable {}
-extension Mavsdk_Rpc_Camera_Status: @unchecked Sendable {}
-extension Mavsdk_Rpc_Camera_Status.StorageStatus: @unchecked Sendable {}
-extension Mavsdk_Rpc_Camera_Status.StorageType: @unchecked Sendable {}
+extension Mavsdk_Rpc_Camera_Storage: @unchecked Sendable {}
+extension Mavsdk_Rpc_Camera_Storage.StorageStatus: @unchecked Sendable {}
+extension Mavsdk_Rpc_Camera_Storage.StorageType: @unchecked Sendable {}
 extension Mavsdk_Rpc_Camera_Option: @unchecked Sendable {}
 extension Mavsdk_Rpc_Camera_Setting: @unchecked Sendable {}
 extension Mavsdk_Rpc_Camera_SettingOptions: @unchecked Sendable {}
@@ -2065,7 +2136,8 @@ extension Mavsdk_Rpc_Camera_SetModeResponse: SwiftProtobuf.Message, SwiftProtobu
 extension Mavsdk_Rpc_Camera_ListPhotosRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".ListPhotosRequest"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
-    1: .standard(proto: "photos_range"),
+    1: .standard(proto: "component_id"),
+    2: .standard(proto: "photos_range"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -2074,20 +2146,25 @@ extension Mavsdk_Rpc_Camera_ListPhotosRequest: SwiftProtobuf.Message, SwiftProto
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularEnumField(value: &self.photosRange) }()
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.componentID) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.photosRange) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.componentID != 0 {
+      try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1)
+    }
     if self.photosRange != .all {
-      try visitor.visitSingularEnumField(value: self.photosRange, fieldNumber: 1)
+      try visitor.visitSingularEnumField(value: self.photosRange, fieldNumber: 2)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_ListPhotosRequest, rhs: Mavsdk_Rpc_Camera_ListPhotosRequest) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
     if lhs.photosRange != rhs.photosRange {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -2136,8 +2213,8 @@ extension Mavsdk_Rpc_Camera_ListPhotosResponse: SwiftProtobuf.Message, SwiftProt
   }
 }
 
-extension Mavsdk_Rpc_Camera_SubscribeInformationRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".SubscribeInformationRequest"
+extension Mavsdk_Rpc_Camera_SubscribeCameraListRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".SubscribeCameraListRequest"
   static let _protobuf_nameMap = SwiftProtobuf._NameMap()
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -2149,16 +2226,16 @@ extension Mavsdk_Rpc_Camera_SubscribeInformationRequest: SwiftProtobuf.Message, 
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Mavsdk_Rpc_Camera_SubscribeInformationRequest, rhs: Mavsdk_Rpc_Camera_SubscribeInformationRequest) -> Bool {
+  static func ==(lhs: Mavsdk_Rpc_Camera_SubscribeCameraListRequest, rhs: Mavsdk_Rpc_Camera_SubscribeCameraListRequest) -> Bool {
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
 }
 
-extension Mavsdk_Rpc_Camera_InformationResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".InformationResponse"
+extension Mavsdk_Rpc_Camera_CameraListResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".CameraListResponse"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
-    1: .same(proto: "information"),
+    1: .standard(proto: "camera_list"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -2167,7 +2244,7 @@ extension Mavsdk_Rpc_Camera_InformationResponse: SwiftProtobuf.Message, SwiftPro
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._information) }()
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._cameraList) }()
       default: break
       }
     }
@@ -2178,14 +2255,14 @@ extension Mavsdk_Rpc_Camera_InformationResponse: SwiftProtobuf.Message, SwiftPro
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
     // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._information {
+    try { if let v = self._cameraList {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
     } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Mavsdk_Rpc_Camera_InformationResponse, rhs: Mavsdk_Rpc_Camera_InformationResponse) -> Bool {
-    if lhs._information != rhs._information {return false}
+  static func ==(lhs: Mavsdk_Rpc_Camera_CameraListResponse, rhs: Mavsdk_Rpc_Camera_CameraListResponse) -> Bool {
+    if lhs._cameraList != rhs._cameraList {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2213,7 +2290,7 @@ extension Mavsdk_Rpc_Camera_SubscribeModeRequest: SwiftProtobuf.Message, SwiftPr
 extension Mavsdk_Rpc_Camera_ModeResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".ModeResponse"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
-    1: .same(proto: "mode"),
+    1: .same(proto: "update"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -2222,21 +2299,25 @@ extension Mavsdk_Rpc_Camera_ModeResponse: SwiftProtobuf.Message, SwiftProtobuf._
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularEnumField(value: &self.mode) }()
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._update) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if self.mode != .unknown {
-      try visitor.visitSingularEnumField(value: self.mode, fieldNumber: 1)
-    }
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._update {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_ModeResponse, rhs: Mavsdk_Rpc_Camera_ModeResponse) -> Bool {
-    if lhs.mode != rhs.mode {return false}
+    if lhs._update != rhs._update {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2261,10 +2342,11 @@ extension Mavsdk_Rpc_Camera_SubscribeVideoStreamInfoRequest: SwiftProtobuf.Messa
   }
 }
 
-extension Mavsdk_Rpc_Camera_VideoStreamInfoResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".VideoStreamInfoResponse"
+extension Mavsdk_Rpc_Camera_VideoStreamUpdate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".VideoStreamUpdate"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
-    1: .standard(proto: "video_stream_info"),
+    1: .standard(proto: "component_id"),
+    2: .standard(proto: "video_stream_info"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -2273,7 +2355,8 @@ extension Mavsdk_Rpc_Camera_VideoStreamInfoResponse: SwiftProtobuf.Message, Swif
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._videoStreamInfo) }()
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.componentID) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._videoStreamInfo) }()
       default: break
       }
     }
@@ -2284,14 +2367,54 @@ extension Mavsdk_Rpc_Camera_VideoStreamInfoResponse: SwiftProtobuf.Message, Swif
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
     // https://github.com/apple/swift-protobuf/issues/1182
+    if self.componentID != 0 {
+      try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1)
+    }
     try { if let v = self._videoStreamInfo {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Mavsdk_Rpc_Camera_VideoStreamUpdate, rhs: Mavsdk_Rpc_Camera_VideoStreamUpdate) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
+    if lhs._videoStreamInfo != rhs._videoStreamInfo {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Mavsdk_Rpc_Camera_VideoStreamInfoResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".VideoStreamInfoResponse"
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .same(proto: "update"),
+  ]
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._update) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._update {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
     } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_VideoStreamInfoResponse, rhs: Mavsdk_Rpc_Camera_VideoStreamInfoResponse) -> Bool {
-    if lhs._videoStreamInfo != rhs._videoStreamInfo {return false}
+    if lhs._update != rhs._update {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2352,8 +2475,8 @@ extension Mavsdk_Rpc_Camera_CaptureInfoResponse: SwiftProtobuf.Message, SwiftPro
   }
 }
 
-extension Mavsdk_Rpc_Camera_SubscribeStatusRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".SubscribeStatusRequest"
+extension Mavsdk_Rpc_Camera_SubscribeStorageRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".SubscribeStorageRequest"
   static let _protobuf_nameMap = SwiftProtobuf._NameMap()
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -2365,16 +2488,16 @@ extension Mavsdk_Rpc_Camera_SubscribeStatusRequest: SwiftProtobuf.Message, Swift
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Mavsdk_Rpc_Camera_SubscribeStatusRequest, rhs: Mavsdk_Rpc_Camera_SubscribeStatusRequest) -> Bool {
+  static func ==(lhs: Mavsdk_Rpc_Camera_SubscribeStorageRequest, rhs: Mavsdk_Rpc_Camera_SubscribeStorageRequest) -> Bool {
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
 }
 
-extension Mavsdk_Rpc_Camera_StatusResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".StatusResponse"
+extension Mavsdk_Rpc_Camera_StorageResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".StorageResponse"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
-    1: .standard(proto: "camera_status"),
+    1: .same(proto: "update"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -2383,7 +2506,7 @@ extension Mavsdk_Rpc_Camera_StatusResponse: SwiftProtobuf.Message, SwiftProtobuf
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._cameraStatus) }()
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._update) }()
       default: break
       }
     }
@@ -2394,14 +2517,14 @@ extension Mavsdk_Rpc_Camera_StatusResponse: SwiftProtobuf.Message, SwiftProtobuf
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
     // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._cameraStatus {
+    try { if let v = self._update {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
     } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Mavsdk_Rpc_Camera_StatusResponse, rhs: Mavsdk_Rpc_Camera_StatusResponse) -> Bool {
-    if lhs._cameraStatus != rhs._cameraStatus {return false}
+  static func ==(lhs: Mavsdk_Rpc_Camera_StorageResponse, rhs: Mavsdk_Rpc_Camera_StorageResponse) -> Bool {
+    if lhs._update != rhs._update {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2429,7 +2552,7 @@ extension Mavsdk_Rpc_Camera_SubscribeCurrentSettingsRequest: SwiftProtobuf.Messa
 extension Mavsdk_Rpc_Camera_CurrentSettingsResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".CurrentSettingsResponse"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
-    1: .standard(proto: "current_settings"),
+    1: .same(proto: "update"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -2438,21 +2561,25 @@ extension Mavsdk_Rpc_Camera_CurrentSettingsResponse: SwiftProtobuf.Message, Swif
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.currentSettings) }()
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._update) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.currentSettings.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.currentSettings, fieldNumber: 1)
-    }
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._update {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_CurrentSettingsResponse, rhs: Mavsdk_Rpc_Camera_CurrentSettingsResponse) -> Bool {
-    if lhs.currentSettings != rhs.currentSettings {return false}
+    if lhs._update != rhs._update {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2480,7 +2607,7 @@ extension Mavsdk_Rpc_Camera_SubscribePossibleSettingOptionsRequest: SwiftProtobu
 extension Mavsdk_Rpc_Camera_PossibleSettingOptionsResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".PossibleSettingOptionsResponse"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
-    1: .standard(proto: "setting_options"),
+    1: .same(proto: "update"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -2489,21 +2616,25 @@ extension Mavsdk_Rpc_Camera_PossibleSettingOptionsResponse: SwiftProtobuf.Messag
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.settingOptions) }()
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._update) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.settingOptions.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.settingOptions, fieldNumber: 1)
-    }
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._update {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_PossibleSettingOptionsResponse, rhs: Mavsdk_Rpc_Camera_PossibleSettingOptionsResponse) -> Bool {
-    if lhs.settingOptions != rhs.settingOptions {return false}
+    if lhs._update != rhs._update {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2981,13 +3112,14 @@ extension Mavsdk_Rpc_Camera_EulerAngle: SwiftProtobuf.Message, SwiftProtobuf._Me
 extension Mavsdk_Rpc_Camera_CaptureInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".CaptureInfo"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
-    1: .same(proto: "position"),
-    2: .standard(proto: "attitude_quaternion"),
-    3: .standard(proto: "attitude_euler_angle"),
-    4: .standard(proto: "time_utc_us"),
-    5: .standard(proto: "is_success"),
-    6: .same(proto: "index"),
-    7: .standard(proto: "file_url"),
+    1: .standard(proto: "component_id"),
+    2: .same(proto: "position"),
+    3: .standard(proto: "attitude_quaternion"),
+    4: .standard(proto: "attitude_euler_angle"),
+    5: .standard(proto: "time_utc_us"),
+    6: .standard(proto: "is_success"),
+    7: .same(proto: "index"),
+    8: .standard(proto: "file_url"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -2996,13 +3128,14 @@ extension Mavsdk_Rpc_Camera_CaptureInfo: SwiftProtobuf.Message, SwiftProtobuf._M
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._position) }()
-      case 2: try { try decoder.decodeSingularMessageField(value: &self._attitudeQuaternion) }()
-      case 3: try { try decoder.decodeSingularMessageField(value: &self._attitudeEulerAngle) }()
-      case 4: try { try decoder.decodeSingularUInt64Field(value: &self.timeUtcUs) }()
-      case 5: try { try decoder.decodeSingularBoolField(value: &self.isSuccess) }()
-      case 6: try { try decoder.decodeSingularInt32Field(value: &self.index) }()
-      case 7: try { try decoder.decodeSingularStringField(value: &self.fileURL) }()
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.componentID) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._position) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._attitudeQuaternion) }()
+      case 4: try { try decoder.decodeSingularMessageField(value: &self._attitudeEulerAngle) }()
+      case 5: try { try decoder.decodeSingularUInt64Field(value: &self.timeUtcUs) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.isSuccess) }()
+      case 7: try { try decoder.decodeSingularInt32Field(value: &self.index) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.fileURL) }()
       default: break
       }
     }
@@ -3013,31 +3146,35 @@ extension Mavsdk_Rpc_Camera_CaptureInfo: SwiftProtobuf.Message, SwiftProtobuf._M
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
     // https://github.com/apple/swift-protobuf/issues/1182
+    if self.componentID != 0 {
+      try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1)
+    }
     try { if let v = self._position {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    } }()
-    try { if let v = self._attitudeQuaternion {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
     } }()
-    try { if let v = self._attitudeEulerAngle {
+    try { if let v = self._attitudeQuaternion {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
     } }()
+    try { if let v = self._attitudeEulerAngle {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    } }()
     if self.timeUtcUs != 0 {
-      try visitor.visitSingularUInt64Field(value: self.timeUtcUs, fieldNumber: 4)
+      try visitor.visitSingularUInt64Field(value: self.timeUtcUs, fieldNumber: 5)
     }
     if self.isSuccess != false {
-      try visitor.visitSingularBoolField(value: self.isSuccess, fieldNumber: 5)
+      try visitor.visitSingularBoolField(value: self.isSuccess, fieldNumber: 6)
     }
     if self.index != 0 {
-      try visitor.visitSingularInt32Field(value: self.index, fieldNumber: 6)
+      try visitor.visitSingularInt32Field(value: self.index, fieldNumber: 7)
     }
     if !self.fileURL.isEmpty {
-      try visitor.visitSingularStringField(value: self.fileURL, fieldNumber: 7)
+      try visitor.visitSingularStringField(value: self.fileURL, fieldNumber: 8)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_CaptureInfo, rhs: Mavsdk_Rpc_Camera_CaptureInfo) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
     if lhs._position != rhs._position {return false}
     if lhs._attitudeQuaternion != rhs._attitudeQuaternion {return false}
     if lhs._attitudeEulerAngle != rhs._attitudeEulerAngle {return false}
@@ -3121,9 +3258,10 @@ extension Mavsdk_Rpc_Camera_VideoStreamSettings: SwiftProtobuf.Message, SwiftPro
 extension Mavsdk_Rpc_Camera_VideoStreamInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".VideoStreamInfo"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
-    1: .same(proto: "settings"),
-    2: .same(proto: "status"),
-    3: .same(proto: "spectrum"),
+    1: .standard(proto: "stream_id"),
+    2: .same(proto: "settings"),
+    3: .same(proto: "status"),
+    4: .same(proto: "spectrum"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -3132,9 +3270,10 @@ extension Mavsdk_Rpc_Camera_VideoStreamInfo: SwiftProtobuf.Message, SwiftProtobu
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._settings) }()
-      case 2: try { try decoder.decodeSingularEnumField(value: &self.status) }()
-      case 3: try { try decoder.decodeSingularEnumField(value: &self.spectrum) }()
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.streamID) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._settings) }()
+      case 3: try { try decoder.decodeSingularEnumField(value: &self.status) }()
+      case 4: try { try decoder.decodeSingularEnumField(value: &self.spectrum) }()
       default: break
       }
     }
@@ -3145,19 +3284,23 @@ extension Mavsdk_Rpc_Camera_VideoStreamInfo: SwiftProtobuf.Message, SwiftProtobu
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
     // https://github.com/apple/swift-protobuf/issues/1182
+    if self.streamID != 0 {
+      try visitor.visitSingularInt32Field(value: self.streamID, fieldNumber: 1)
+    }
     try { if let v = self._settings {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
     } }()
     if self.status != .notRunning {
-      try visitor.visitSingularEnumField(value: self.status, fieldNumber: 2)
+      try visitor.visitSingularEnumField(value: self.status, fieldNumber: 3)
     }
     if self.spectrum != .unknown {
-      try visitor.visitSingularEnumField(value: self.spectrum, fieldNumber: 3)
+      try visitor.visitSingularEnumField(value: self.spectrum, fieldNumber: 4)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_VideoStreamInfo, rhs: Mavsdk_Rpc_Camera_VideoStreamInfo) -> Bool {
+    if lhs.streamID != rhs.streamID {return false}
     if lhs._settings != rhs._settings {return false}
     if lhs.status != rhs.status {return false}
     if lhs.spectrum != rhs.spectrum {return false}
@@ -3181,19 +3324,20 @@ extension Mavsdk_Rpc_Camera_VideoStreamInfo.VideoStreamSpectrum: SwiftProtobuf._
   ]
 }
 
-extension Mavsdk_Rpc_Camera_Status: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".Status"
+extension Mavsdk_Rpc_Camera_Storage: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".Storage"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
-    1: .standard(proto: "video_on"),
-    2: .standard(proto: "photo_interval_on"),
-    3: .standard(proto: "used_storage_mib"),
-    4: .standard(proto: "available_storage_mib"),
-    5: .standard(proto: "total_storage_mib"),
-    6: .standard(proto: "recording_time_s"),
-    7: .standard(proto: "media_folder_name"),
-    8: .standard(proto: "storage_status"),
-    9: .standard(proto: "storage_id"),
-    10: .standard(proto: "storage_type"),
+    1: .standard(proto: "component_id"),
+    2: .standard(proto: "video_on"),
+    3: .standard(proto: "photo_interval_on"),
+    4: .standard(proto: "used_storage_mib"),
+    5: .standard(proto: "available_storage_mib"),
+    6: .standard(proto: "total_storage_mib"),
+    7: .standard(proto: "recording_time_s"),
+    8: .standard(proto: "media_folder_name"),
+    9: .standard(proto: "storage_status"),
+    10: .standard(proto: "storage_id"),
+    11: .standard(proto: "storage_type"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -3202,56 +3346,61 @@ extension Mavsdk_Rpc_Camera_Status: SwiftProtobuf.Message, SwiftProtobuf._Messag
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBoolField(value: &self.videoOn) }()
-      case 2: try { try decoder.decodeSingularBoolField(value: &self.photoIntervalOn) }()
-      case 3: try { try decoder.decodeSingularFloatField(value: &self.usedStorageMib) }()
-      case 4: try { try decoder.decodeSingularFloatField(value: &self.availableStorageMib) }()
-      case 5: try { try decoder.decodeSingularFloatField(value: &self.totalStorageMib) }()
-      case 6: try { try decoder.decodeSingularFloatField(value: &self.recordingTimeS) }()
-      case 7: try { try decoder.decodeSingularStringField(value: &self.mediaFolderName) }()
-      case 8: try { try decoder.decodeSingularEnumField(value: &self.storageStatus) }()
-      case 9: try { try decoder.decodeSingularUInt32Field(value: &self.storageID) }()
-      case 10: try { try decoder.decodeSingularEnumField(value: &self.storageType) }()
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.componentID) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.videoOn) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.photoIntervalOn) }()
+      case 4: try { try decoder.decodeSingularFloatField(value: &self.usedStorageMib) }()
+      case 5: try { try decoder.decodeSingularFloatField(value: &self.availableStorageMib) }()
+      case 6: try { try decoder.decodeSingularFloatField(value: &self.totalStorageMib) }()
+      case 7: try { try decoder.decodeSingularFloatField(value: &self.recordingTimeS) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.mediaFolderName) }()
+      case 9: try { try decoder.decodeSingularEnumField(value: &self.storageStatus) }()
+      case 10: try { try decoder.decodeSingularUInt32Field(value: &self.storageID) }()
+      case 11: try { try decoder.decodeSingularEnumField(value: &self.storageType) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.componentID != 0 {
+      try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1)
+    }
     if self.videoOn != false {
-      try visitor.visitSingularBoolField(value: self.videoOn, fieldNumber: 1)
+      try visitor.visitSingularBoolField(value: self.videoOn, fieldNumber: 2)
     }
     if self.photoIntervalOn != false {
-      try visitor.visitSingularBoolField(value: self.photoIntervalOn, fieldNumber: 2)
+      try visitor.visitSingularBoolField(value: self.photoIntervalOn, fieldNumber: 3)
     }
     if self.usedStorageMib != 0 {
-      try visitor.visitSingularFloatField(value: self.usedStorageMib, fieldNumber: 3)
+      try visitor.visitSingularFloatField(value: self.usedStorageMib, fieldNumber: 4)
     }
     if self.availableStorageMib != 0 {
-      try visitor.visitSingularFloatField(value: self.availableStorageMib, fieldNumber: 4)
+      try visitor.visitSingularFloatField(value: self.availableStorageMib, fieldNumber: 5)
     }
     if self.totalStorageMib != 0 {
-      try visitor.visitSingularFloatField(value: self.totalStorageMib, fieldNumber: 5)
+      try visitor.visitSingularFloatField(value: self.totalStorageMib, fieldNumber: 6)
     }
     if self.recordingTimeS != 0 {
-      try visitor.visitSingularFloatField(value: self.recordingTimeS, fieldNumber: 6)
+      try visitor.visitSingularFloatField(value: self.recordingTimeS, fieldNumber: 7)
     }
     if !self.mediaFolderName.isEmpty {
-      try visitor.visitSingularStringField(value: self.mediaFolderName, fieldNumber: 7)
+      try visitor.visitSingularStringField(value: self.mediaFolderName, fieldNumber: 8)
     }
     if self.storageStatus != .notAvailable {
-      try visitor.visitSingularEnumField(value: self.storageStatus, fieldNumber: 8)
+      try visitor.visitSingularEnumField(value: self.storageStatus, fieldNumber: 9)
     }
     if self.storageID != 0 {
-      try visitor.visitSingularUInt32Field(value: self.storageID, fieldNumber: 9)
+      try visitor.visitSingularUInt32Field(value: self.storageID, fieldNumber: 10)
     }
     if self.storageType != .unknown {
-      try visitor.visitSingularEnumField(value: self.storageType, fieldNumber: 10)
+      try visitor.visitSingularEnumField(value: self.storageType, fieldNumber: 11)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Mavsdk_Rpc_Camera_Status, rhs: Mavsdk_Rpc_Camera_Status) -> Bool {
+  static func ==(lhs: Mavsdk_Rpc_Camera_Storage, rhs: Mavsdk_Rpc_Camera_Storage) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
     if lhs.videoOn != rhs.videoOn {return false}
     if lhs.photoIntervalOn != rhs.photoIntervalOn {return false}
     if lhs.usedStorageMib != rhs.usedStorageMib {return false}
@@ -3267,7 +3416,7 @@ extension Mavsdk_Rpc_Camera_Status: SwiftProtobuf.Message, SwiftProtobuf._Messag
   }
 }
 
-extension Mavsdk_Rpc_Camera_Status.StorageStatus: SwiftProtobuf._ProtoNameProviding {
+extension Mavsdk_Rpc_Camera_Storage.StorageStatus: SwiftProtobuf._ProtoNameProviding {
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
     0: .same(proto: "STORAGE_STATUS_NOT_AVAILABLE"),
     1: .same(proto: "STORAGE_STATUS_UNFORMATTED"),
@@ -3276,7 +3425,7 @@ extension Mavsdk_Rpc_Camera_Status.StorageStatus: SwiftProtobuf._ProtoNameProvid
   ]
 }
 
-extension Mavsdk_Rpc_Camera_Status.StorageType: SwiftProtobuf._ProtoNameProviding {
+extension Mavsdk_Rpc_Camera_Storage.StorageType: SwiftProtobuf._ProtoNameProviding {
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
     0: .same(proto: "STORAGE_TYPE_UNKNOWN"),
     1: .same(proto: "STORAGE_TYPE_USB_STICK"),
@@ -3382,10 +3531,11 @@ extension Mavsdk_Rpc_Camera_Setting: SwiftProtobuf.Message, SwiftProtobuf._Messa
 extension Mavsdk_Rpc_Camera_SettingOptions: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".SettingOptions"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
-    1: .standard(proto: "setting_id"),
-    2: .standard(proto: "setting_description"),
-    3: .same(proto: "options"),
-    4: .standard(proto: "is_range"),
+    1: .standard(proto: "component_id"),
+    2: .standard(proto: "setting_id"),
+    3: .standard(proto: "setting_description"),
+    4: .same(proto: "options"),
+    5: .standard(proto: "is_range"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -3394,32 +3544,37 @@ extension Mavsdk_Rpc_Camera_SettingOptions: SwiftProtobuf.Message, SwiftProtobuf
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.settingID) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.settingDescription) }()
-      case 3: try { try decoder.decodeRepeatedMessageField(value: &self.options) }()
-      case 4: try { try decoder.decodeSingularBoolField(value: &self.isRange) }()
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.componentID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.settingID) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.settingDescription) }()
+      case 4: try { try decoder.decodeRepeatedMessageField(value: &self.options) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.isRange) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.componentID != 0 {
+      try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1)
+    }
     if !self.settingID.isEmpty {
-      try visitor.visitSingularStringField(value: self.settingID, fieldNumber: 1)
+      try visitor.visitSingularStringField(value: self.settingID, fieldNumber: 2)
     }
     if !self.settingDescription.isEmpty {
-      try visitor.visitSingularStringField(value: self.settingDescription, fieldNumber: 2)
+      try visitor.visitSingularStringField(value: self.settingDescription, fieldNumber: 3)
     }
     if !self.options.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.options, fieldNumber: 3)
+      try visitor.visitRepeatedMessageField(value: self.options, fieldNumber: 4)
     }
     if self.isRange != false {
-      try visitor.visitSingularBoolField(value: self.isRange, fieldNumber: 4)
+      try visitor.visitSingularBoolField(value: self.isRange, fieldNumber: 5)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_SettingOptions, rhs: Mavsdk_Rpc_Camera_SettingOptions) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
     if lhs.settingID != rhs.settingID {return false}
     if lhs.settingDescription != rhs.settingDescription {return false}
     if lhs.options != rhs.options {return false}
@@ -3432,13 +3587,14 @@ extension Mavsdk_Rpc_Camera_SettingOptions: SwiftProtobuf.Message, SwiftProtobuf
 extension Mavsdk_Rpc_Camera_Information: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".Information"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
-    1: .standard(proto: "vendor_name"),
-    2: .standard(proto: "model_name"),
-    3: .standard(proto: "focal_length_mm"),
-    4: .standard(proto: "horizontal_sensor_size_mm"),
-    5: .standard(proto: "vertical_sensor_size_mm"),
-    6: .standard(proto: "horizontal_resolution_px"),
-    7: .standard(proto: "vertical_resolution_px"),
+    1: .standard(proto: "component_id"),
+    2: .standard(proto: "vendor_name"),
+    3: .standard(proto: "model_name"),
+    4: .standard(proto: "focal_length_mm"),
+    5: .standard(proto: "horizontal_sensor_size_mm"),
+    6: .standard(proto: "vertical_sensor_size_mm"),
+    7: .standard(proto: "horizontal_resolution_px"),
+    8: .standard(proto: "vertical_resolution_px"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -3447,44 +3603,49 @@ extension Mavsdk_Rpc_Camera_Information: SwiftProtobuf.Message, SwiftProtobuf._M
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.vendorName) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.modelName) }()
-      case 3: try { try decoder.decodeSingularFloatField(value: &self.focalLengthMm) }()
-      case 4: try { try decoder.decodeSingularFloatField(value: &self.horizontalSensorSizeMm) }()
-      case 5: try { try decoder.decodeSingularFloatField(value: &self.verticalSensorSizeMm) }()
-      case 6: try { try decoder.decodeSingularUInt32Field(value: &self.horizontalResolutionPx) }()
-      case 7: try { try decoder.decodeSingularUInt32Field(value: &self.verticalResolutionPx) }()
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.componentID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.vendorName) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.modelName) }()
+      case 4: try { try decoder.decodeSingularFloatField(value: &self.focalLengthMm) }()
+      case 5: try { try decoder.decodeSingularFloatField(value: &self.horizontalSensorSizeMm) }()
+      case 6: try { try decoder.decodeSingularFloatField(value: &self.verticalSensorSizeMm) }()
+      case 7: try { try decoder.decodeSingularUInt32Field(value: &self.horizontalResolutionPx) }()
+      case 8: try { try decoder.decodeSingularUInt32Field(value: &self.verticalResolutionPx) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.componentID != 0 {
+      try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1)
+    }
     if !self.vendorName.isEmpty {
-      try visitor.visitSingularStringField(value: self.vendorName, fieldNumber: 1)
+      try visitor.visitSingularStringField(value: self.vendorName, fieldNumber: 2)
     }
     if !self.modelName.isEmpty {
-      try visitor.visitSingularStringField(value: self.modelName, fieldNumber: 2)
+      try visitor.visitSingularStringField(value: self.modelName, fieldNumber: 3)
     }
     if self.focalLengthMm != 0 {
-      try visitor.visitSingularFloatField(value: self.focalLengthMm, fieldNumber: 3)
+      try visitor.visitSingularFloatField(value: self.focalLengthMm, fieldNumber: 4)
     }
     if self.horizontalSensorSizeMm != 0 {
-      try visitor.visitSingularFloatField(value: self.horizontalSensorSizeMm, fieldNumber: 4)
+      try visitor.visitSingularFloatField(value: self.horizontalSensorSizeMm, fieldNumber: 5)
     }
     if self.verticalSensorSizeMm != 0 {
-      try visitor.visitSingularFloatField(value: self.verticalSensorSizeMm, fieldNumber: 5)
+      try visitor.visitSingularFloatField(value: self.verticalSensorSizeMm, fieldNumber: 6)
     }
     if self.horizontalResolutionPx != 0 {
-      try visitor.visitSingularUInt32Field(value: self.horizontalResolutionPx, fieldNumber: 6)
+      try visitor.visitSingularUInt32Field(value: self.horizontalResolutionPx, fieldNumber: 7)
     }
     if self.verticalResolutionPx != 0 {
-      try visitor.visitSingularUInt32Field(value: self.verticalResolutionPx, fieldNumber: 7)
+      try visitor.visitSingularUInt32Field(value: self.verticalResolutionPx, fieldNumber: 8)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_Information, rhs: Mavsdk_Rpc_Camera_Information) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
     if lhs.vendorName != rhs.vendorName {return false}
     if lhs.modelName != rhs.modelName {return false}
     if lhs.focalLengthMm != rhs.focalLengthMm {return false}
@@ -3496,3 +3657,281 @@ extension Mavsdk_Rpc_Camera_Information: SwiftProtobuf.Message, SwiftProtobuf._M
     return true
   }
 }
+
+struct Mavsdk_Rpc_Camera_ModeUpdate {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Component ID
+  var componentID: Int32 = 0
+
+  /// Camera mode
+  var mode: Mavsdk_Rpc_Camera_Mode = .unknown
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+extension Mavsdk_Rpc_Camera_ModeUpdate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".ModeUpdate"
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .standard(proto: "component_id"),
+    2: .same(proto: "mode"),
+  ]
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.componentID) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.mode) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.componentID != 0 {
+      try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1)
+    }
+    if self.mode != .unknown {
+      try visitor.visitSingularEnumField(value: self.mode, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Mavsdk_Rpc_Camera_ModeUpdate, rhs: Mavsdk_Rpc_Camera_ModeUpdate) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
+    if lhs.mode != rhs.mode {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+struct Mavsdk_Rpc_Camera_CurrentSettingsUpdate {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Component ID
+  var componentID: Int32 = 0
+
+  /// List of current settings
+  var currentSettings: [Mavsdk_Rpc_Camera_Setting] = []
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+extension Mavsdk_Rpc_Camera_CurrentSettingsUpdate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".CurrentSettingsUpdate"
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .standard(proto: "component_id"),
+    2: .standard(proto: "current_settings"),
+  ]
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.componentID) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.currentSettings) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.componentID != 0 {
+      try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1)
+    }
+    if !self.currentSettings.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.currentSettings, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Mavsdk_Rpc_Camera_CurrentSettingsUpdate, rhs: Mavsdk_Rpc_Camera_CurrentSettingsUpdate) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
+    if lhs.currentSettings != rhs.currentSettings {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+struct Mavsdk_Rpc_Camera_PossibleSettingOptionsUpdate {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Component ID
+  var componentID: Int32 = 0
+
+  /// List of settings that can be changed
+  var settingOptions: [Mavsdk_Rpc_Camera_SettingOptions] = []
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+extension Mavsdk_Rpc_Camera_PossibleSettingOptionsUpdate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".PossibleSettingOptionsUpdate"
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .standard(proto: "component_id"),
+    2: .standard(proto: "setting_options"),
+  ]
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.componentID) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.settingOptions) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.componentID != 0 {
+      try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1)
+    }
+    if !self.settingOptions.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.settingOptions, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Mavsdk_Rpc_Camera_PossibleSettingOptionsUpdate, rhs: Mavsdk_Rpc_Camera_PossibleSettingOptionsUpdate) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
+    if lhs.settingOptions != rhs.settingOptions {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+struct Mavsdk_Rpc_Camera_CameraList {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Camera items.
+  var cameras: [Mavsdk_Rpc_Camera_Information] = []
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+extension Mavsdk_Rpc_Camera_CameraList: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".CameraList"
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .same(proto: "cameras"),
+  ]
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.cameras) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.cameras.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.cameras, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Mavsdk_Rpc_Camera_CameraList, rhs: Mavsdk_Rpc_Camera_CameraList) -> Bool {
+    if lhs.cameras != rhs.cameras {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Mavsdk_Rpc_Camera_CameraList: @unchecked Sendable {}
+
+struct Mavsdk_Rpc_Camera_StorageUpdate {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Component ID
+  var componentID: Int32 = 0
+
+  /// Storage
+  var storage: Mavsdk_Rpc_Camera_Storage {
+    get {return _storage ?? Mavsdk_Rpc_Camera_Storage()}
+    set {_storage = newValue}
+  }
+  /// Returns true if `storage` has been explicitly set.
+  var hasStorage: Bool {return self._storage != nil}
+  /// Clears the value of `storage`. Subsequent reads from it will return its default value.
+  mutating func clearStorage() {self._storage = nil}
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _storage: Mavsdk_Rpc_Camera_Storage? = nil
+}
+
+extension Mavsdk_Rpc_Camera_StorageUpdate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".StorageUpdate"
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .standard(proto: "component_id"),
+    2: .same(proto: "storage"),
+  ]
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.componentID) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._storage) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.componentID != 0 {
+      try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1)
+    }
+    try { if let v = self._storage {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Mavsdk_Rpc_Camera_StorageUpdate, rhs: Mavsdk_Rpc_Camera_StorageUpdate) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
+    if lhs._storage != rhs._storage {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Mavsdk_Rpc_Camera_StorageUpdate: @unchecked Sendable {}

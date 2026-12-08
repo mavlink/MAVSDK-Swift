@@ -477,8 +477,8 @@ struct Mavsdk_Rpc_Telemetry_HomeResponse {
   // methods supported on all messages.
 
   /// The next home position
-  var home: Mavsdk_Rpc_Telemetry_Position {
-    get {return _home ?? Mavsdk_Rpc_Telemetry_Position()}
+  var home: Mavsdk_Rpc_Telemetry_HomePosition {
+    get {return _home ?? Mavsdk_Rpc_Telemetry_HomePosition()}
     set {_home = newValue}
   }
   /// Returns true if `home` has been explicitly set.
@@ -490,7 +490,7 @@ struct Mavsdk_Rpc_Telemetry_HomeResponse {
 
   init() {}
 
-  fileprivate var _home: Mavsdk_Rpc_Telemetry_Position? = nil
+  fileprivate var _home: Mavsdk_Rpc_Telemetry_HomePosition? = nil
 }
 
 struct Mavsdk_Rpc_Telemetry_SubscribeInAirRequest {
@@ -2495,11 +2495,26 @@ struct Mavsdk_Rpc_Telemetry_Battery {
   /// Battery ID, for systems with multiple batteries
   var id: UInt32 = 0
 
+  /// Temperature of the battery in degrees Celsius. NAN for unknown temperature
+  var temperatureDegc: Float = 0
+
   /// Voltage in volts
   var voltageV: Float = 0
 
-  /// Estimated battery remaining (range: 0.0 to 1.0)
+  /// Battery current in Amps, NAN if autopilot does not measure the current
+  var currentBatteryA: Float = 0
+
+  /// Consumed charge in Amp hours, NAN if autopilot does not provide consumption estimate
+  var capacityConsumedAh: Float = 0
+
+  /// Estimated battery remaining (range: 0 to 100)
   var remainingPercent: Float = 0
+
+  /// Estimated battery usage time remaining
+  var timeRemainingS: Float = 0
+
+  /// Function of the battery
+  var batteryFunction: Mavsdk_Rpc_Telemetry_BatteryFunction = .unknown
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2831,9 +2846,21 @@ struct Mavsdk_Rpc_Telemetry_DistanceSensor {
   /// Current distance reading, NaN if unknown.
   var currentDistanceM: Float = 0
 
+  /// Sensor Orientation reading.
+  var orientation: Mavsdk_Rpc_Telemetry_EulerAngle {
+    get {return _orientation ?? Mavsdk_Rpc_Telemetry_EulerAngle()}
+    set {_orientation = newValue}
+  }
+  /// Returns true if `orientation` has been explicitly set.
+  var hasOrientation: Bool {return self._orientation != nil}
+  /// Clears the value of `orientation`. Subsequent reads from it will return its default value.
+  mutating func clearOrientation() {self._orientation = nil}
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
+
+  fileprivate var _orientation: Mavsdk_Rpc_Telemetry_EulerAngle? = nil
 }
 
 /// Scaled Pressure message type.
@@ -2951,6 +2978,9 @@ struct Mavsdk_Rpc_Telemetry_GroundTruth {
   /// Altitude AMSL (above mean sea level) in metres
   var absoluteAltitudeM: Float = 0
 
+  /// Timestamp in microseconds (since system boot)
+  var timestampUs: UInt64 = 0
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -2970,6 +3000,15 @@ struct Mavsdk_Rpc_Telemetry_FixedwingMetrics {
 
   /// Current climb rate in metres per second
   var climbRateMS: Float = 0
+
+  /// Current groundspeed metres per second
+  var groundspeedMS: Float = 0
+
+  /// Current heading in compass units (0-360, 0=north)
+  var headingDeg: Float = 0
+
+  /// Current altitude in metres (MSL)
+  var absoluteAltitudeM: Float = 0
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -7326,9 +7365,14 @@ extension Mavsdk_Rpc_Telemetry_RawGps: SwiftProtobuf.Message, SwiftProtobuf._Mes
 extension Mavsdk_Rpc_Telemetry_Battery: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".Battery"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
-    3: .same(proto: "id"),
-    1: .standard(proto: "voltage_v"),
-    2: .standard(proto: "remaining_percent"),
+    1: .same(proto: "id"),
+    2: .standard(proto: "temperature_degc"),
+    3: .standard(proto: "voltage_v"),
+    4: .standard(proto: "current_battery_a"),
+    5: .standard(proto: "capacity_consumed_ah"),
+    6: .standard(proto: "remaining_percent"),
+    7: .standard(proto: "time_remaining_s"),
+    8: .standard(proto: "battery_function"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -7337,31 +7381,56 @@ extension Mavsdk_Rpc_Telemetry_Battery: SwiftProtobuf.Message, SwiftProtobuf._Me
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularFloatField(value: &self.voltageV) }()
-      case 2: try { try decoder.decodeSingularFloatField(value: &self.remainingPercent) }()
-      case 3: try { try decoder.decodeSingularUInt32Field(value: &self.id) }()
+      case 1: try { try decoder.decodeSingularUInt32Field(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularFloatField(value: &self.temperatureDegc) }()
+      case 3: try { try decoder.decodeSingularFloatField(value: &self.voltageV) }()
+      case 4: try { try decoder.decodeSingularFloatField(value: &self.currentBatteryA) }()
+      case 5: try { try decoder.decodeSingularFloatField(value: &self.capacityConsumedAh) }()
+      case 6: try { try decoder.decodeSingularFloatField(value: &self.remainingPercent) }()
+      case 7: try { try decoder.decodeSingularFloatField(value: &self.timeRemainingS) }()
+      case 8: try { try decoder.decodeSingularEnumField(value: &self.batteryFunction) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.id != 0 {
+      try visitor.visitSingularUInt32Field(value: self.id, fieldNumber: 1)
+    }
+    if self.temperatureDegc != 0 {
+      try visitor.visitSingularFloatField(value: self.temperatureDegc, fieldNumber: 2)
+    }
     if self.voltageV != 0 {
-      try visitor.visitSingularFloatField(value: self.voltageV, fieldNumber: 1)
+      try visitor.visitSingularFloatField(value: self.voltageV, fieldNumber: 3)
+    }
+    if self.currentBatteryA != 0 {
+      try visitor.visitSingularFloatField(value: self.currentBatteryA, fieldNumber: 4)
+    }
+    if self.capacityConsumedAh != 0 {
+      try visitor.visitSingularFloatField(value: self.capacityConsumedAh, fieldNumber: 5)
     }
     if self.remainingPercent != 0 {
-      try visitor.visitSingularFloatField(value: self.remainingPercent, fieldNumber: 2)
+      try visitor.visitSingularFloatField(value: self.remainingPercent, fieldNumber: 6)
     }
-    if self.id != 0 {
-      try visitor.visitSingularUInt32Field(value: self.id, fieldNumber: 3)
+    if self.timeRemainingS != 0 {
+      try visitor.visitSingularFloatField(value: self.timeRemainingS, fieldNumber: 7)
+    }
+    if self.batteryFunction != .unknown {
+      try visitor.visitSingularEnumField(value: self.batteryFunction, fieldNumber: 8)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Telemetry_Battery, rhs: Mavsdk_Rpc_Telemetry_Battery) -> Bool {
     if lhs.id != rhs.id {return false}
+    if lhs.temperatureDegc != rhs.temperatureDegc {return false}
     if lhs.voltageV != rhs.voltageV {return false}
+    if lhs.currentBatteryA != rhs.currentBatteryA {return false}
+    if lhs.capacityConsumedAh != rhs.capacityConsumedAh {return false}
     if lhs.remainingPercent != rhs.remainingPercent {return false}
+    if lhs.timeRemainingS != rhs.timeRemainingS {return false}
+    if lhs.batteryFunction != rhs.batteryFunction {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -7860,6 +7929,7 @@ extension Mavsdk_Rpc_Telemetry_DistanceSensor: SwiftProtobuf.Message, SwiftProto
     1: .standard(proto: "minimum_distance_m"),
     2: .standard(proto: "maximum_distance_m"),
     3: .standard(proto: "current_distance_m"),
+    4: .same(proto: "orientation"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -7871,12 +7941,17 @@ extension Mavsdk_Rpc_Telemetry_DistanceSensor: SwiftProtobuf.Message, SwiftProto
       case 1: try { try decoder.decodeSingularFloatField(value: &self.minimumDistanceM) }()
       case 2: try { try decoder.decodeSingularFloatField(value: &self.maximumDistanceM) }()
       case 3: try { try decoder.decodeSingularFloatField(value: &self.currentDistanceM) }()
+      case 4: try { try decoder.decodeSingularMessageField(value: &self._orientation) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if self.minimumDistanceM != 0 {
       try visitor.visitSingularFloatField(value: self.minimumDistanceM, fieldNumber: 1)
     }
@@ -7886,6 +7961,9 @@ extension Mavsdk_Rpc_Telemetry_DistanceSensor: SwiftProtobuf.Message, SwiftProto
     if self.currentDistanceM != 0 {
       try visitor.visitSingularFloatField(value: self.currentDistanceM, fieldNumber: 3)
     }
+    try { if let v = self._orientation {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -7893,6 +7971,7 @@ extension Mavsdk_Rpc_Telemetry_DistanceSensor: SwiftProtobuf.Message, SwiftProto
     if lhs.minimumDistanceM != rhs.minimumDistanceM {return false}
     if lhs.maximumDistanceM != rhs.maximumDistanceM {return false}
     if lhs.currentDistanceM != rhs.currentDistanceM {return false}
+    if lhs._orientation != rhs._orientation {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -8090,6 +8169,7 @@ extension Mavsdk_Rpc_Telemetry_GroundTruth: SwiftProtobuf.Message, SwiftProtobuf
     1: .standard(proto: "latitude_deg"),
     2: .standard(proto: "longitude_deg"),
     3: .standard(proto: "absolute_altitude_m"),
+    4: .standard(proto: "timestamp_us"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -8101,6 +8181,7 @@ extension Mavsdk_Rpc_Telemetry_GroundTruth: SwiftProtobuf.Message, SwiftProtobuf
       case 1: try { try decoder.decodeSingularDoubleField(value: &self.latitudeDeg) }()
       case 2: try { try decoder.decodeSingularDoubleField(value: &self.longitudeDeg) }()
       case 3: try { try decoder.decodeSingularFloatField(value: &self.absoluteAltitudeM) }()
+      case 4: try { try decoder.decodeSingularUInt64Field(value: &self.timestampUs) }()
       default: break
       }
     }
@@ -8116,6 +8197,9 @@ extension Mavsdk_Rpc_Telemetry_GroundTruth: SwiftProtobuf.Message, SwiftProtobuf
     if self.absoluteAltitudeM != 0 {
       try visitor.visitSingularFloatField(value: self.absoluteAltitudeM, fieldNumber: 3)
     }
+    if self.timestampUs != 0 {
+      try visitor.visitSingularUInt64Field(value: self.timestampUs, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -8123,6 +8207,7 @@ extension Mavsdk_Rpc_Telemetry_GroundTruth: SwiftProtobuf.Message, SwiftProtobuf
     if lhs.latitudeDeg != rhs.latitudeDeg {return false}
     if lhs.longitudeDeg != rhs.longitudeDeg {return false}
     if lhs.absoluteAltitudeM != rhs.absoluteAltitudeM {return false}
+    if lhs.timestampUs != rhs.timestampUs {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -8134,6 +8219,9 @@ extension Mavsdk_Rpc_Telemetry_FixedwingMetrics: SwiftProtobuf.Message, SwiftPro
     1: .standard(proto: "airspeed_m_s"),
     2: .standard(proto: "throttle_percentage"),
     3: .standard(proto: "climb_rate_m_s"),
+    4: .standard(proto: "groundspeed_m_s"),
+    5: .standard(proto: "heading_deg"),
+    6: .standard(proto: "absolute_altitude_m"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -8145,6 +8233,9 @@ extension Mavsdk_Rpc_Telemetry_FixedwingMetrics: SwiftProtobuf.Message, SwiftPro
       case 1: try { try decoder.decodeSingularFloatField(value: &self.airspeedMS) }()
       case 2: try { try decoder.decodeSingularFloatField(value: &self.throttlePercentage) }()
       case 3: try { try decoder.decodeSingularFloatField(value: &self.climbRateMS) }()
+      case 4: try { try decoder.decodeSingularFloatField(value: &self.groundspeedMS) }()
+      case 5: try { try decoder.decodeSingularFloatField(value: &self.headingDeg) }()
+      case 6: try { try decoder.decodeSingularFloatField(value: &self.absoluteAltitudeM) }()
       default: break
       }
     }
@@ -8160,6 +8251,15 @@ extension Mavsdk_Rpc_Telemetry_FixedwingMetrics: SwiftProtobuf.Message, SwiftPro
     if self.climbRateMS != 0 {
       try visitor.visitSingularFloatField(value: self.climbRateMS, fieldNumber: 3)
     }
+    if self.groundspeedMS != 0 {
+      try visitor.visitSingularFloatField(value: self.groundspeedMS, fieldNumber: 4)
+    }
+    if self.headingDeg != 0 {
+      try visitor.visitSingularFloatField(value: self.headingDeg, fieldNumber: 5)
+    }
+    if self.absoluteAltitudeM != 0 {
+      try visitor.visitSingularFloatField(value: self.absoluteAltitudeM, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -8167,6 +8267,9 @@ extension Mavsdk_Rpc_Telemetry_FixedwingMetrics: SwiftProtobuf.Message, SwiftPro
     if lhs.airspeedMS != rhs.airspeedMS {return false}
     if lhs.throttlePercentage != rhs.throttlePercentage {return false}
     if lhs.climbRateMS != rhs.climbRateMS {return false}
+    if lhs.groundspeedMS != rhs.groundspeedMS {return false}
+    if lhs.headingDeg != rhs.headingDeg {return false}
+    if lhs.absoluteAltitudeM != rhs.absoluteAltitudeM {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -8458,3 +8561,428 @@ extension Mavsdk_Rpc_Telemetry_TelemetryResult.Result: SwiftProtobuf._ProtoNameP
     7: .same(proto: "RESULT_UNSUPPORTED"),
   ]
 }
+
+enum Mavsdk_Rpc_Telemetry_BatteryFunction: SwiftProtobuf.Enum {
+  typealias RawValue = Int
+
+  /// Battery function is unknown
+  case unknown // = 0
+
+  /// Battery supports all flight systems
+  case all // = 1
+
+  /// Battery for the propulsion system
+  case propulsion // = 2
+
+  /// Avionics battery
+  case avionics // = 3
+
+  /// Payload battery
+  case payload // = 4
+  case UNRECOGNIZED(Int)
+
+  init() {
+    self = .unknown
+  }
+
+  init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unknown
+    case 1: self = .all
+    case 2: self = .propulsion
+    case 3: self = .avionics
+    case 4: self = .payload
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  var rawValue: Int {
+    switch self {
+    case .unknown: return 0
+    case .all: return 1
+    case .propulsion: return 2
+    case .avionics: return 3
+    case .payload: return 4
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+}
+
+extension Mavsdk_Rpc_Telemetry_BatteryFunction: CaseIterable {
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  static var allCases: [Mavsdk_Rpc_Telemetry_BatteryFunction] = [
+    .unknown,
+    .all,
+    .propulsion,
+    .avionics,
+    .payload,
+  ]
+}
+
+extension Mavsdk_Rpc_Telemetry_BatteryFunction: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    0: .same(proto: "BATTERY_FUNCTION_UNKNOWN"),
+    1: .same(proto: "BATTERY_FUNCTION_ALL"),
+    2: .same(proto: "BATTERY_FUNCTION_PROPULSION"),
+    3: .same(proto: "BATTERY_FUNCTION_AVIONICS"),
+    4: .same(proto: "BATTERY_FUNCTION_PAYLOAD"),
+  ]
+}
+
+#if swift(>=5.5) && canImport(_Concurrency)
+extension Mavsdk_Rpc_Telemetry_BatteryFunction: @unchecked Sendable {}
+#endif
+
+struct Mavsdk_Rpc_Telemetry_Altitude {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Altitude in meters is initialized on system boot and monotonic
+  var altitudeMonotonicM: Float = 0
+
+  ///  Altitude AMSL (above mean sea level) in meters
+  var altitudeAmslM: Float = 0
+
+  /// Local altitude in meters
+  var altitudeLocalM: Float = 0
+
+  /// Altitude above home position in meters
+  var altitudeRelativeM: Float = 0
+
+  /// Altitude above terrain in meters
+  var altitudeTerrainM: Float = 0
+
+  /// This is not the altitude, but the clear space below the system according to the fused clearance estimate in meters.
+  var bottomClearanceM: Float = 0
+
+  /// Timestamp in microseconds (since system boot)
+  var timestampUs: UInt64 = 0
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+extension Mavsdk_Rpc_Telemetry_Altitude: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".Altitude"
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .standard(proto: "altitude_monotonic_m"),
+    2: .standard(proto: "altitude_amsl_m"),
+    3: .standard(proto: "altitude_local_m"),
+    4: .standard(proto: "altitude_relative_m"),
+    5: .standard(proto: "altitude_terrain_m"),
+    6: .standard(proto: "bottom_clearance_m"),
+    7: .standard(proto: "timestamp_us"),
+  ]
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularFloatField(value: &self.altitudeMonotonicM) }()
+      case 2: try { try decoder.decodeSingularFloatField(value: &self.altitudeAmslM) }()
+      case 3: try { try decoder.decodeSingularFloatField(value: &self.altitudeLocalM) }()
+      case 4: try { try decoder.decodeSingularFloatField(value: &self.altitudeRelativeM) }()
+      case 5: try { try decoder.decodeSingularFloatField(value: &self.altitudeTerrainM) }()
+      case 6: try { try decoder.decodeSingularFloatField(value: &self.bottomClearanceM) }()
+      case 7: try { try decoder.decodeSingularUInt64Field(value: &self.timestampUs) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.altitudeMonotonicM != 0 {
+      try visitor.visitSingularFloatField(value: self.altitudeMonotonicM, fieldNumber: 1)
+    }
+    if self.altitudeAmslM != 0 {
+      try visitor.visitSingularFloatField(value: self.altitudeAmslM, fieldNumber: 2)
+    }
+    if self.altitudeLocalM != 0 {
+      try visitor.visitSingularFloatField(value: self.altitudeLocalM, fieldNumber: 3)
+    }
+    if self.altitudeRelativeM != 0 {
+      try visitor.visitSingularFloatField(value: self.altitudeRelativeM, fieldNumber: 4)
+    }
+    if self.altitudeTerrainM != 0 {
+      try visitor.visitSingularFloatField(value: self.altitudeTerrainM, fieldNumber: 5)
+    }
+    if self.bottomClearanceM != 0 {
+      try visitor.visitSingularFloatField(value: self.bottomClearanceM, fieldNumber: 6)
+    }
+    if self.timestampUs != 0 {
+      try visitor.visitSingularUInt64Field(value: self.timestampUs, fieldNumber: 7)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Mavsdk_Rpc_Telemetry_Altitude, rhs: Mavsdk_Rpc_Telemetry_Altitude) -> Bool {
+    if lhs.altitudeMonotonicM != rhs.altitudeMonotonicM {return false}
+    if lhs.altitudeAmslM != rhs.altitudeAmslM {return false}
+    if lhs.altitudeLocalM != rhs.altitudeLocalM {return false}
+    if lhs.altitudeRelativeM != rhs.altitudeRelativeM {return false}
+    if lhs.altitudeTerrainM != rhs.altitudeTerrainM {return false}
+    if lhs.bottomClearanceM != rhs.bottomClearanceM {return false}
+    if lhs.timestampUs != rhs.timestampUs {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+struct Mavsdk_Rpc_Telemetry_AltitudeResponse {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The next altitude
+  var altitude: Mavsdk_Rpc_Telemetry_Altitude {
+    get {return _altitude ?? Mavsdk_Rpc_Telemetry_Altitude()}
+    set {_altitude = newValue}
+  }
+  /// Returns true if `altitude` has been explicitly set.
+  var hasAltitude: Bool {return self._altitude != nil}
+  /// Clears the value of `altitude`. Subsequent reads from it will return its default value.
+  mutating func clearAltitude() {self._altitude = nil}
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _altitude: Mavsdk_Rpc_Telemetry_Altitude? = nil
+}
+
+extension Mavsdk_Rpc_Telemetry_AltitudeResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".AltitudeResponse"
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .same(proto: "altitude"),
+  ]
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._altitude) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._altitude {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Mavsdk_Rpc_Telemetry_AltitudeResponse, rhs: Mavsdk_Rpc_Telemetry_AltitudeResponse) -> Bool {
+    if lhs._altitude != rhs._altitude {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+struct Mavsdk_Rpc_Telemetry_SubscribeAltitudeRequest {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+extension Mavsdk_Rpc_Telemetry_SubscribeAltitudeRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".SubscribeAltitudeRequest"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let _ = try decoder.nextFieldNumber() {
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Mavsdk_Rpc_Telemetry_SubscribeAltitudeRequest, rhs: Mavsdk_Rpc_Telemetry_SubscribeAltitudeRequest) -> Bool {
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+#if swift(>=5.5) && canImport(_Concurrency)
+extension Mavsdk_Rpc_Telemetry_Altitude: @unchecked Sendable {}
+extension Mavsdk_Rpc_Telemetry_AltitudeResponse: @unchecked Sendable {}
+extension Mavsdk_Rpc_Telemetry_SubscribeAltitudeRequest: @unchecked Sendable {}
+#endif
+
+struct Mavsdk_Rpc_Telemetry_HomePosition {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Timestamp (UNIX Epoch or since system boot) in microseconds
+  var timestampUs: UInt64 = 0
+
+  /// Latitude in degrees (range: -90 to +90)
+  var latitudeDeg: Double = 0
+
+  /// Longitude in degrees (range: -180 to +180)
+  var longitudeDeg: Double = 0
+
+  /// Altitude AMSL (above mean sea level) in metres
+  var absoluteAltitudeM: Float = 0
+
+  /// Altitude relative to takeoff altitude in metres
+  var relativeAltitudeM: Float = 0
+
+  /// Local North position in NED frame (m)
+  var localNorthM: Float = 0
+
+  /// Local East position in NED frame (m)
+  var localEastM: Float = 0
+
+  /// Local Down position in NED frame (m, positive down)
+  var localDownM: Float = 0
+
+  /// Surface quaternion (world-to-surface-normal and heading)
+  var q: Mavsdk_Rpc_Telemetry_Quaternion {
+    get {return _q ?? Mavsdk_Rpc_Telemetry_Quaternion()}
+    set {_q = newValue}
+  }
+  /// Returns true if `q` has been explicitly set.
+  var hasQ: Bool {return self._q != nil}
+  /// Clears the value of `q`. Subsequent reads from it will return its default value.
+  mutating func clearQ() {self._q = nil}
+
+  /// Local North position of the approach vector end in NED frame (m)
+  var approachNorthM: Float = 0
+
+  /// Local East position of the approach vector end in NED frame (m)
+  var approachEastM: Float = 0
+
+  /// Local Down position of the approach vector end in NED frame (m)
+  var approachDownM: Float = 0
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+
+  fileprivate var _q: Mavsdk_Rpc_Telemetry_Quaternion? = nil
+}
+
+extension Mavsdk_Rpc_Telemetry_HomePosition: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".HomePosition"
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .standard(proto: "timestamp_us"),
+    2: .standard(proto: "latitude_deg"),
+    3: .standard(proto: "longitude_deg"),
+    4: .standard(proto: "absolute_altitude_m"),
+    5: .standard(proto: "relative_altitude_m"),
+    6: .standard(proto: "local_north_m"),
+    7: .standard(proto: "local_east_m"),
+    8: .standard(proto: "local_down_m"),
+    9: .same(proto: "q"),
+    10: .standard(proto: "approach_north_m"),
+    11: .standard(proto: "approach_east_m"),
+    12: .standard(proto: "approach_down_m"),
+  ]
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.timestampUs) }()
+      case 2: try { try decoder.decodeSingularDoubleField(value: &self.latitudeDeg) }()
+      case 3: try { try decoder.decodeSingularDoubleField(value: &self.longitudeDeg) }()
+      case 4: try { try decoder.decodeSingularFloatField(value: &self.absoluteAltitudeM) }()
+      case 5: try { try decoder.decodeSingularFloatField(value: &self.relativeAltitudeM) }()
+      case 6: try { try decoder.decodeSingularFloatField(value: &self.localNorthM) }()
+      case 7: try { try decoder.decodeSingularFloatField(value: &self.localEastM) }()
+      case 8: try { try decoder.decodeSingularFloatField(value: &self.localDownM) }()
+      case 9: try { try decoder.decodeSingularMessageField(value: &self._q) }()
+      case 10: try { try decoder.decodeSingularFloatField(value: &self.approachNorthM) }()
+      case 11: try { try decoder.decodeSingularFloatField(value: &self.approachEastM) }()
+      case 12: try { try decoder.decodeSingularFloatField(value: &self.approachDownM) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.timestampUs != 0 {
+      try visitor.visitSingularUInt64Field(value: self.timestampUs, fieldNumber: 1)
+    }
+    if self.latitudeDeg != 0 {
+      try visitor.visitSingularDoubleField(value: self.latitudeDeg, fieldNumber: 2)
+    }
+    if self.longitudeDeg != 0 {
+      try visitor.visitSingularDoubleField(value: self.longitudeDeg, fieldNumber: 3)
+    }
+    if self.absoluteAltitudeM != 0 {
+      try visitor.visitSingularFloatField(value: self.absoluteAltitudeM, fieldNumber: 4)
+    }
+    if self.relativeAltitudeM != 0 {
+      try visitor.visitSingularFloatField(value: self.relativeAltitudeM, fieldNumber: 5)
+    }
+    if self.localNorthM != 0 {
+      try visitor.visitSingularFloatField(value: self.localNorthM, fieldNumber: 6)
+    }
+    if self.localEastM != 0 {
+      try visitor.visitSingularFloatField(value: self.localEastM, fieldNumber: 7)
+    }
+    if self.localDownM != 0 {
+      try visitor.visitSingularFloatField(value: self.localDownM, fieldNumber: 8)
+    }
+    try { if let v = self._q {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+    } }()
+    if self.approachNorthM != 0 {
+      try visitor.visitSingularFloatField(value: self.approachNorthM, fieldNumber: 10)
+    }
+    if self.approachEastM != 0 {
+      try visitor.visitSingularFloatField(value: self.approachEastM, fieldNumber: 11)
+    }
+    if self.approachDownM != 0 {
+      try visitor.visitSingularFloatField(value: self.approachDownM, fieldNumber: 12)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Mavsdk_Rpc_Telemetry_HomePosition, rhs: Mavsdk_Rpc_Telemetry_HomePosition) -> Bool {
+    if lhs.timestampUs != rhs.timestampUs {return false}
+    if lhs.latitudeDeg != rhs.latitudeDeg {return false}
+    if lhs.longitudeDeg != rhs.longitudeDeg {return false}
+    if lhs.absoluteAltitudeM != rhs.absoluteAltitudeM {return false}
+    if lhs.relativeAltitudeM != rhs.relativeAltitudeM {return false}
+    if lhs.localNorthM != rhs.localNorthM {return false}
+    if lhs.localEastM != rhs.localEastM {return false}
+    if lhs.localDownM != rhs.localDownM {return false}
+    if lhs._q != rhs._q {return false}
+    if lhs.approachNorthM != rhs.approachNorthM {return false}
+    if lhs.approachEastM != rhs.approachEastM {return false}
+    if lhs.approachDownM != rhs.approachDownM {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+#if swift(>=5.5) && canImport(_Concurrency)
+extension Mavsdk_Rpc_Telemetry_HomePosition: @unchecked Sendable {}
+#endif

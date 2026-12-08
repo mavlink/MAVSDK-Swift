@@ -365,32 +365,23 @@ public class ComponentInformation {
 
 
     private func createFloatParamObservable() -> Observable<FloatParamUpdate> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_ComponentInformation_SubscribeFloatParamRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeFloatParam(request, handler: { (response) in
-
-                
-                     
-                let floatParam = FloatParamUpdate.translateFromRpc(response.paramUpdate)
-                
-
-                
-                observer.onNext(floatParam)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
+        return Observable.create { [service] observer in
+            let call = service.subscribeFloatParam(.init()) { response in
+                guard response.hasParamUpdate else {
+                    observer.onError(RuntimeComponentInformationError("Missing component float-parameter payload"))
+                    return
+                }
+                observer.onNext(FloatParamUpdate.translateFromRpc(response.paramUpdate))
             }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeComponentInformationError else { throw $0 }
+            call.status.whenComplete { result in
+                switch result {
+                case .failure(let error): observer.onError(error)
+                case .success(let status):
+                    if status.code == .ok { observer.onCompleted() }
+                    else { observer.onError(status) }
+                }
             }
-        }
-        .share(replay: 1)
+            return Disposables.create { call.cancel(promise: nil) }
+        }.share(replay: 1)
     }
 }

@@ -59,6 +59,8 @@ public class Info {
     public struct FlightInfo: Equatable {
         public let timeBootMs: UInt32
         public let flightUid: UInt64
+        public let durationSinceArmingMs: UInt32
+        public let durationSinceTakeoffMs: UInt32
 
         
 
@@ -74,9 +76,11 @@ public class Info {
             
          
          */
-        public init(timeBootMs: UInt32, flightUid: UInt64) {
+        public init(timeBootMs: UInt32, flightUid: UInt64, durationSinceArmingMs: UInt32 = 0, durationSinceTakeoffMs: UInt32 = 0) {
             self.timeBootMs = timeBootMs
             self.flightUid = flightUid
+            self.durationSinceArmingMs = durationSinceArmingMs
+            self.durationSinceTakeoffMs = durationSinceTakeoffMs
         }
 
         internal var rpcFlightInfo: Mavsdk_Rpc_Info_FlightInfo {
@@ -92,16 +96,20 @@ public class Info {
                 
             
 
+            rpcFlightInfo.durationSinceArmingMs = durationSinceArmingMs
+            rpcFlightInfo.durationSinceTakeoffMs = durationSinceTakeoffMs
             return rpcFlightInfo
         }
 
         internal static func translateFromRpc(_ rpcFlightInfo: Mavsdk_Rpc_Info_FlightInfo) -> FlightInfo {
-            return FlightInfo(timeBootMs: rpcFlightInfo.timeBootMs, flightUid: rpcFlightInfo.flightUid)
+            return FlightInfo(timeBootMs: rpcFlightInfo.timeBootMs, flightUid: rpcFlightInfo.flightUid, durationSinceArmingMs: rpcFlightInfo.durationSinceArmingMs, durationSinceTakeoffMs: rpcFlightInfo.durationSinceTakeoffMs)
         }
 
         public static func == (lhs: FlightInfo, rhs: FlightInfo) -> Bool {
             return lhs.timeBootMs == rhs.timeBootMs
                 && lhs.flightUid == rhs.flightUid
+                && lhs.durationSinceArmingMs == rhs.durationSinceArmingMs
+                && lhs.durationSinceTakeoffMs == rhs.durationSinceTakeoffMs
         }
     }
 
@@ -233,6 +241,8 @@ public class Info {
      System version information.
      */
     public struct Version: Equatable {
+        /// Raw protobuf value, preserved even when a newer server adds release types.
+        public let flightSwVersionTypeRawValue: Int
         public let flightSwMajor: Int32
         public let flightSwMinor: Int32
         public let flightSwPatch: Int32
@@ -277,7 +287,7 @@ public class Info {
             
          
          */
-        public init(flightSwMajor: Int32, flightSwMinor: Int32, flightSwPatch: Int32, flightSwVendorMajor: Int32, flightSwVendorMinor: Int32, flightSwVendorPatch: Int32, osSwMajor: Int32, osSwMinor: Int32, osSwPatch: Int32, flightSwGitHash: String, osSwGitHash: String) {
+        public init(flightSwMajor: Int32, flightSwMinor: Int32, flightSwPatch: Int32, flightSwVendorMajor: Int32, flightSwVendorMinor: Int32, flightSwVendorPatch: Int32, osSwMajor: Int32, osSwMinor: Int32, osSwPatch: Int32, flightSwGitHash: String, osSwGitHash: String, flightSwVersionTypeRawValue: Int = 0) {
             self.flightSwMajor = flightSwMajor
             self.flightSwMinor = flightSwMinor
             self.flightSwPatch = flightSwPatch
@@ -289,6 +299,7 @@ public class Info {
             self.osSwPatch = osSwPatch
             self.flightSwGitHash = flightSwGitHash
             self.osSwGitHash = osSwGitHash
+            self.flightSwVersionTypeRawValue = flightSwVersionTypeRawValue
         }
 
         internal var rpcVersion: Mavsdk_Rpc_Info_Version {
@@ -349,11 +360,12 @@ public class Info {
                 
             
 
+            rpcVersion.flightSwVersionType = .init(rawValue: flightSwVersionTypeRawValue) ?? .unknown
             return rpcVersion
         }
 
         internal static func translateFromRpc(_ rpcVersion: Mavsdk_Rpc_Info_Version) -> Version {
-            return Version(flightSwMajor: rpcVersion.flightSwMajor, flightSwMinor: rpcVersion.flightSwMinor, flightSwPatch: rpcVersion.flightSwPatch, flightSwVendorMajor: rpcVersion.flightSwVendorMajor, flightSwVendorMinor: rpcVersion.flightSwVendorMinor, flightSwVendorPatch: rpcVersion.flightSwVendorPatch, osSwMajor: rpcVersion.osSwMajor, osSwMinor: rpcVersion.osSwMinor, osSwPatch: rpcVersion.osSwPatch, flightSwGitHash: rpcVersion.flightSwGitHash, osSwGitHash: rpcVersion.osSwGitHash)
+            return Version(flightSwMajor: rpcVersion.flightSwMajor, flightSwMinor: rpcVersion.flightSwMinor, flightSwPatch: rpcVersion.flightSwPatch, flightSwVendorMajor: rpcVersion.flightSwVendorMajor, flightSwVendorMinor: rpcVersion.flightSwVendorMinor, flightSwVendorPatch: rpcVersion.flightSwVendorPatch, osSwMajor: rpcVersion.osSwMajor, osSwMinor: rpcVersion.osSwMinor, osSwPatch: rpcVersion.osSwPatch, flightSwGitHash: rpcVersion.flightSwGitHash, osSwGitHash: rpcVersion.osSwGitHash, flightSwVersionTypeRawValue: rpcVersion.flightSwVersionType.rawValue)
         }
 
         public static func == (lhs: Version, rhs: Version) -> Bool {
@@ -368,6 +380,7 @@ public class Info {
                 && lhs.osSwPatch == rhs.osSwPatch
                 && lhs.flightSwGitHash == rhs.flightSwGitHash
                 && lhs.osSwGitHash == rhs.osSwGitHash
+                && lhs.flightSwVersionTypeRawValue == rhs.flightSwVersionTypeRawValue
         }
     }
 
@@ -471,177 +484,102 @@ public class Info {
     }
 
 
-    /**
-     Get flight information of the system.
-
-     
-     */
-    public func getFlightInformation() -> Single<FlightInfo> {
-        return Single<FlightInfo>.create { single in
-            let request = Mavsdk_Rpc_Info_GetFlightInformationRequest()
-
-            
-
-            do {
-                let response = self.service.getFlightInformation(request)
-
-                
-                let result = try response.response.wait().infoResult
-                if (result.result != Mavsdk_Rpc_Info_InfoResult.Result.success) {
-                    single(.failure(InfoError(code: InfoResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-
-                    return Disposables.create()
+    /// Streams flight information from the v4 server. Disposing cancels the RPC.
+    public func flightInformation() -> Observable<FlightInfo> {
+        Observable.create { observer in
+            // The callbacks share the gRPC event loop. Report a terminal event only once.
+            var terminated = false
+            let call = self.service.subscribeFlightInformation(.init()) { response in
+                guard !terminated else { return }
+                guard response.hasFlightInfo else {
+                    terminated = true
+                    observer.onError(RuntimeInfoError("Flight information response has no payload"))
+                    return
                 }
-                
+                observer.onNext(FlightInfo.translateFromRpc(response.flightInfo))
+            }
+            call.status.whenComplete { result in
+                guard !terminated else { return }
+                terminated = true
+                switch result {
+                case .success(let status) where status.code == .ok:
+                    observer.onCompleted()
+                case .success(let status):
+                    observer.onError(status)
+                case .failure(let error):
+                    observer.onError(error)
+                }
+            }
+            return Disposables.create { _ = call.cancel(promise: nil) }
+        }.observe(on: scheduler)
+    }
 
-    	    
-                    let flightInfo = try FlightInfo.translateFromRpc(response.response.wait().flightInfo)
-                
-                single(.success(flightInfo))
+    // Proto3 message fields default to empty objects on access. Check presence
+    // before mapping so a successful but malformed reply cannot become fake data.
+    private func metadata<Value>(
+        _ call: @escaping () -> EventLoopFuture<Value>
+    ) -> Single<Value> {
+        Single<Value>.create { single in
+            do {
+                single(.success(try call().wait()))
             } catch {
                 single(.failure(error))
             }
-
             return Disposables.create()
         }
     }
 
-    /**
-     Get the identification of the system.
+    private func validateMetadataResult(
+        _ result: Mavsdk_Rpc_Info_InfoResult, present: Bool, endpoint: String
+    ) throws {
+        guard present else { throw RuntimeInfoError("Missing result from \(endpoint)") }
+        guard result.result == .success else {
+            throw InfoError(code: InfoResult.Result.translateFromRpc(result.result), description: result.resultStr)
+        }
+    }
 
-     
-     */
+    /// Get the identification of the system.
     public func getIdentification() -> Single<Identification> {
-        return Single<Identification>.create { single in
-            let request = Mavsdk_Rpc_Info_GetIdentificationRequest()
-
-            
-
-            do {
-                let response = self.service.getIdentification(request)
-
-                
-                let result = try response.response.wait().infoResult
-                if (result.result != Mavsdk_Rpc_Info_InfoResult.Result.success) {
-                    single(.failure(InfoError(code: InfoResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-
-                    return Disposables.create()
-                }
-                
-
-    	    
-                    let identification = try Identification.translateFromRpc(response.response.wait().identification)
-                
-                single(.success(identification))
-            } catch {
-                single(.failure(error))
+        metadata {
+            self.service.getIdentification(.init()).response.flatMapThrowing { reply in
+                try self.validateMetadataResult(reply.infoResult, present: reply.hasInfoResult, endpoint: "GetIdentification")
+                guard reply.hasIdentification else { throw RuntimeInfoError("Missing identification payload") }
+                return Identification.translateFromRpc(reply.identification)
             }
-
-            return Disposables.create()
         }
     }
 
-    /**
-     Get product information of the system.
-
-     
-     */
+    /// Get product information of the system.
     public func getProduct() -> Single<Product> {
-        return Single<Product>.create { single in
-            let request = Mavsdk_Rpc_Info_GetProductRequest()
-
-            
-
-            do {
-                let response = self.service.getProduct(request)
-
-                
-                let result = try response.response.wait().infoResult
-                if (result.result != Mavsdk_Rpc_Info_InfoResult.Result.success) {
-                    single(.failure(InfoError(code: InfoResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-
-                    return Disposables.create()
-                }
-                
-
-    	    
-                    let product = try Product.translateFromRpc(response.response.wait().product)
-                
-                single(.success(product))
-            } catch {
-                single(.failure(error))
+        metadata {
+            self.service.getProduct(.init()).response.flatMapThrowing { reply in
+                try self.validateMetadataResult(reply.infoResult, present: reply.hasInfoResult, endpoint: "GetProduct")
+                guard reply.hasProduct else { throw RuntimeInfoError("Missing product payload") }
+                return Product.translateFromRpc(reply.product)
             }
-
-            return Disposables.create()
         }
     }
 
-    /**
-     Get the version information of the system.
-
-     
-     */
+    /// Get the version information of the system.
     public func getVersion() -> Single<Version> {
-        return Single<Version>.create { single in
-            let request = Mavsdk_Rpc_Info_GetVersionRequest()
-
-            
-
-            do {
-                let response = self.service.getVersion(request)
-
-                
-                let result = try response.response.wait().infoResult
-                if (result.result != Mavsdk_Rpc_Info_InfoResult.Result.success) {
-                    single(.failure(InfoError(code: InfoResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-
-                    return Disposables.create()
-                }
-                
-
-    	    
-                    let version = try Version.translateFromRpc(response.response.wait().version)
-                
-                single(.success(version))
-            } catch {
-                single(.failure(error))
+        metadata {
+            self.service.getVersion(.init()).response.flatMapThrowing { reply in
+                try self.validateMetadataResult(reply.infoResult, present: reply.hasInfoResult, endpoint: "GetVersion")
+                guard reply.hasVersion else { throw RuntimeInfoError("Missing version payload") }
+                return Version.translateFromRpc(reply.version)
             }
-
-            return Disposables.create()
         }
     }
 
-    /**
-     Get the speed factor of a simulation (with lockstep a simulation can run faster or slower than realtime).
-
-     
-     */
+    /// Get the speed factor of a simulation.
     public func getSpeedFactor() -> Single<Double> {
-        return Single<Double>.create { single in
-            let request = Mavsdk_Rpc_Info_GetSpeedFactorRequest()
-
-            
-
-            do {
-                let response = self.service.getSpeedFactor(request)
-
-                
-                let result = try response.response.wait().infoResult
-                if (result.result != Mavsdk_Rpc_Info_InfoResult.Result.success) {
-                    single(.failure(InfoError(code: InfoResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-
-                    return Disposables.create()
-                }
-                
-
-    	    let speedFactor = try response.response.wait().speedFactor
-                
-                single(.success(speedFactor))
-            } catch {
-                single(.failure(error))
+        metadata {
+            self.service.getSpeedFactor(.init()).response.flatMapThrowing { reply in
+                try self.validateMetadataResult(reply.infoResult, present: reply.hasInfoResult, endpoint: "GetSpeedFactor")
+                // Non-optional proto3 scalars have no wire presence. Zero is
+                // representable and must not be mistaken for a missing message.
+                return reply.speedFactor
             }
-
-            return Disposables.create()
         }
     }
 }

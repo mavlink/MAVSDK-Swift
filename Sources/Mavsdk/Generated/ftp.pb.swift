@@ -174,14 +174,22 @@ struct Mavsdk_Rpc_Ftp_ListDirectoryResponse {
   /// Clears the value of `ftpResult`. Subsequent reads from it will return its default value.
   mutating func clearFtpResult() {self._ftpResult = nil}
 
-  /// The found directory contents.
-  var paths: [String] = []
+  /// The found directories and files.
+  var data: Mavsdk_Rpc_Ftp_ListDirectoryData {
+    get {return _data ?? Mavsdk_Rpc_Ftp_ListDirectoryData()}
+    set {_data = newValue}
+  }
+  /// Returns true if `data` has been explicitly set.
+  var hasData: Bool {return self._data != nil}
+  /// Clears the value of `data`. Subsequent reads from it will return its default value.
+  mutating func clearData() {self._data = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
 
   fileprivate var _ftpResult: Mavsdk_Rpc_Ftp_FtpResult? = nil
+  fileprivate var _data: Mavsdk_Rpc_Ftp_ListDirectoryData? = nil
 }
 
 struct Mavsdk_Rpc_Ftp_CreateDirectoryRequest {
@@ -527,6 +535,7 @@ struct Mavsdk_Rpc_Ftp_FtpResult {
 
     /// No system connected
     case noSystem // = 12
+    case directoryNotEmpty // = 13
     case UNRECOGNIZED(Int)
 
     init() {
@@ -548,6 +557,7 @@ struct Mavsdk_Rpc_Ftp_FtpResult {
       case 10: self = .unsupported
       case 11: self = .protocolError
       case 12: self = .noSystem
+      case 13: self = .directoryNotEmpty
       default: self = .UNRECOGNIZED(rawValue)
       }
     }
@@ -567,6 +577,7 @@ struct Mavsdk_Rpc_Ftp_FtpResult {
       case .unsupported: return 10
       case .protocolError: return 11
       case .noSystem: return 12
+      case .directoryNotEmpty: return 13
       case .UNRECOGNIZED(let i): return i
       }
     }
@@ -594,6 +605,7 @@ extension Mavsdk_Rpc_Ftp_FtpResult.Result: CaseIterable {
     .unsupported,
     .protocolError,
     .noSystem,
+    .directoryNotEmpty,
   ]
 }
 
@@ -884,7 +896,7 @@ extension Mavsdk_Rpc_Ftp_ListDirectoryResponse: SwiftProtobuf.Message, SwiftProt
   static let protoMessageName: String = _protobuf_package + ".ListDirectoryResponse"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
     1: .standard(proto: "ftp_result"),
-    2: .same(proto: "paths"),
+    2: .same(proto: "data"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -894,7 +906,7 @@ extension Mavsdk_Rpc_Ftp_ListDirectoryResponse: SwiftProtobuf.Message, SwiftProt
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularMessageField(value: &self._ftpResult) }()
-      case 2: try { try decoder.decodeRepeatedStringField(value: &self.paths) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._data) }()
       default: break
       }
     }
@@ -908,15 +920,15 @@ extension Mavsdk_Rpc_Ftp_ListDirectoryResponse: SwiftProtobuf.Message, SwiftProt
     try { if let v = self._ftpResult {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
     } }()
-    if !self.paths.isEmpty {
-      try visitor.visitRepeatedStringField(value: self.paths, fieldNumber: 2)
-    }
+    try { if let v = self._data {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Ftp_ListDirectoryResponse, rhs: Mavsdk_Rpc_Ftp_ListDirectoryResponse) -> Bool {
     if lhs._ftpResult != rhs._ftpResult {return false}
-    if lhs.paths != rhs.paths {return false}
+    if lhs._data != rhs._data {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1558,5 +1570,184 @@ extension Mavsdk_Rpc_Ftp_FtpResult.Result: SwiftProtobuf._ProtoNameProviding {
     10: .same(proto: "RESULT_UNSUPPORTED"),
     11: .same(proto: "RESULT_PROTOCOL_ERROR"),
     12: .same(proto: "RESULT_NO_SYSTEM"),
+    13: .same(proto: "RESULT_DIRECTORY_NOT_EMPTY"),
+  ]
+}
+
+struct Mavsdk_Rpc_Ftp_FilesystemEntry {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The name of the file or directory.
+  var name: String = String()
+
+  /// Whether the entry is a file or a directory.
+  var entryType: Mavsdk_Rpc_Ftp_FilesystemEntry.EntryType = .unknown
+
+  /// The size of the file in bytes (0 for directories).
+  var sizeBytes: UInt64 = 0
+
+  /// Last modification time in seconds since UNIX epoch (UTC), 0 if unknown.
+  var modificationTimeS: UInt64 = 0
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  /// The type of a file system entry.
+  enum EntryType: SwiftProtobuf.Enum {
+    typealias RawValue = Int
+
+    /// Unknown entry type
+    case unknown // = 0
+
+    /// A regular file
+    case file // = 1
+
+    /// A directory
+    case directory // = 2
+    case UNRECOGNIZED(Int)
+
+    init() {
+      self = .unknown
+    }
+
+    init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .unknown
+      case 1: self = .file
+      case 2: self = .directory
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    var rawValue: Int {
+      switch self {
+      case .unknown: return 0
+      case .file: return 1
+      case .directory: return 2
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+  }
+
+  init() {}
+}
+
+struct Mavsdk_Rpc_Ftp_ListDirectoryData {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The directory entries (files and directories) with their metadata.
+  var entries: [Mavsdk_Rpc_Ftp_FilesystemEntry] = []
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+extension Mavsdk_Rpc_Ftp_FilesystemEntry: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".FilesystemEntry"
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .same(proto: "name"),
+    2: .standard(proto: "entry_type"),
+    3: .standard(proto: "size_bytes"),
+    4: .standard(proto: "modification_time_s"),
+  ]
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.entryType) }()
+      case 3: try { try decoder.decodeSingularUInt64Field(value: &self.sizeBytes) }()
+      case 4: try { try decoder.decodeSingularUInt64Field(value: &self.modificationTimeS) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
+    }
+    if self.entryType != .unknown {
+      try visitor.visitSingularEnumField(value: self.entryType, fieldNumber: 2)
+    }
+    if self.sizeBytes != 0 {
+      try visitor.visitSingularUInt64Field(value: self.sizeBytes, fieldNumber: 3)
+    }
+    if self.modificationTimeS != 0 {
+      try visitor.visitSingularUInt64Field(value: self.modificationTimeS, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Mavsdk_Rpc_Ftp_FilesystemEntry, rhs: Mavsdk_Rpc_Ftp_FilesystemEntry) -> Bool {
+    if lhs.name != rhs.name {return false}
+    if lhs.entryType != rhs.entryType {return false}
+    if lhs.sizeBytes != rhs.sizeBytes {return false}
+    if lhs.modificationTimeS != rhs.modificationTimeS {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Mavsdk_Rpc_Ftp_ListDirectoryData: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".ListDirectoryData"
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .same(proto: "entries"),
+  ]
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.entries) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.entries.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.entries, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Mavsdk_Rpc_Ftp_ListDirectoryData, rhs: Mavsdk_Rpc_Ftp_ListDirectoryData) -> Bool {
+    if lhs.entries != rhs.entries {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Mavsdk_Rpc_Ftp_FilesystemEntry: @unchecked Sendable {}
+
+extension Mavsdk_Rpc_Ftp_ListDirectoryData: @unchecked Sendable {}
+
+extension Mavsdk_Rpc_Ftp_FilesystemEntry.EntryType: @unchecked Sendable {}
+
+extension Mavsdk_Rpc_Ftp_FilesystemEntry.EntryType: CaseIterable {
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  static var allCases: [Mavsdk_Rpc_Ftp_FilesystemEntry.EntryType] = [
+    .unknown,
+    .file,
+    .directory,
+  ]
+}
+
+extension Mavsdk_Rpc_Ftp_FilesystemEntry.EntryType: SwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    0: .same(proto: "ENTRY_TYPE_UNKNOWN"),
+    1: .same(proto: "ENTRY_TYPE_FILE"),
+    2: .same(proto: "ENTRY_TYPE_DIRECTORY"),
   ]
 }
