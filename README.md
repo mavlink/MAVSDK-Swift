@@ -37,6 +37,8 @@ targets: [
 ]
 ```
 
+Commit your app’s own `Package.resolved` so your team and CI use the same dependency versions. The lockfile in this SDK records versions for SDK development and CI; SwiftPM resolves dependencies for the consuming app and does not use the SDK’s lockfile to pin that app’s versions. See [SwiftPM’s dependency resolution documentation](https://docs.swift.org/package-manager/PackageDescription/PackageDescription.html#package-dependency).
+
 `Mavsdk` supplies the Swift plugins and already depends on the backend wrapper. Add the `MavsdkServer` product explicitly only if your own code imports `MavsdkServer` to manage the backend directly. Most apps do not need the raw `mavsdk_server` product.
 
 ## Read telemetry from a simulator
