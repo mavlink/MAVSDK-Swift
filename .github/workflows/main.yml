@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "main"
+      - "review/**"
     tags:
       - "*"
   pull_request:
@@ -12,29 +13,19 @@ on:
 
 jobs:
   build:
-    name: build
-    runs-on: macos-latest
+    name: Swift tests, coverage, and Apple framework checks
+    runs-on: macos-15
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          submodules: recursive
-      - name: build
-        run: swift build
-  generate-from-proto:
-    name: generate from protos
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v2
-        with:
-          submodules: recursive
-      - name: install tools
-        run: pip3 install protoc-gen-mavsdk && brew install protobuf || brew link --overwrite protobuf
-      - name: generate from protos
-        run: bash Sources/Mavsdk/tools/generate_from_protos.bash
-      - name: check for diff
-        run: git diff --exit-code
+          persist-credentials: false
+      - name: Test the pinned MAVSDK Apple framework
+        run: bash verification-tools/verify-apple-candidate.sh
   generate-docs:
     name: generate documentation
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v2

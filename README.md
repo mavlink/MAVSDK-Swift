@@ -106,6 +106,8 @@ swift test --force-resolved-versions --enable-code-coverage
 swift test --force-resolved-versions -c release
 ```
 
+For the same checks used by GitHub Actions, without contacting a vehicle, run `bash verification-tools/verify-apple-candidate.sh`. It runs Debug and Release tests, enforces coverage, and checks the architecture and deployment floor of each Apple binary slice. The simulator smoke test is separate.
+
 The first build downloads dependencies and a large native archive. Keep SwiftPM's checksum verification enabled. Do not replace the published framework or add local linker overrides when validating the release candidate.
 
 To enforce the 75% executable-line threshold for the Swift SDK on macOS, capture the coverage report just after the Debug test run:
