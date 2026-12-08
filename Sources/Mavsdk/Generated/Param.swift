@@ -284,7 +284,7 @@ public class Param {
         /**
          Possible results returned for param requests.
          */
-        public enum Result: Equatable {
+        public enum Result: Equatable, CustomStringConvertible {
             ///  Unknown result.
             case unknown
             ///  Request succeeded.
@@ -301,16 +301,18 @@ public class Param {
             case noSystem
             ///  Param value too long (> 128).
             case paramValueTooLong
-            case failed
-            case doesNotExist
-            case valueOutOfRange
-            case permissionDenied
-            case componentNotFound
-            case readOnly
-            case typeUnsupported
-            case typeMismatch
-            case readFail
+            public static var failed: Self { .UNRECOGNIZED(8) }
+            public static var doesNotExist: Self { .UNRECOGNIZED(9) }
+            public static var valueOutOfRange: Self { .UNRECOGNIZED(10) }
+            public static var permissionDenied: Self { .UNRECOGNIZED(11) }
+            public static var componentNotFound: Self { .UNRECOGNIZED(12) }
+            public static var readOnly: Self { .UNRECOGNIZED(13) }
+            public static var typeUnsupported: Self { .UNRECOGNIZED(14) }
+            public static var typeMismatch: Self { .UNRECOGNIZED(15) }
+            public static var readFail: Self { .UNRECOGNIZED(16) }
             case UNRECOGNIZED(Int)
+
+            public var description: String { String(describing: rpcResult) }
 
             internal var rpcResult: Mavsdk_Rpc_Param_ParamResult.Result {
                 switch self {
@@ -330,26 +332,8 @@ public class Param {
                     return .noSystem
                 case .paramValueTooLong:
                     return .paramValueTooLong
-                case .failed:
-                    return .failed
-                case .doesNotExist:
-                    return .doesNotExist
-                case .valueOutOfRange:
-                    return .valueOutOfRange
-                case .permissionDenied:
-                    return .permissionDenied
-                case .componentNotFound:
-                    return .componentNotFound
-                case .readOnly:
-                    return .readOnly
-                case .typeUnsupported:
-                    return .typeUnsupported
-                case .typeMismatch:
-                    return .typeMismatch
-                case .readFail:
-                    return .readFail
                 case .UNRECOGNIZED(let i):
-                    return .UNRECOGNIZED(i)
+                    return .init(rawValue: i) ?? .UNRECOGNIZED(i)
                 }
             }
 

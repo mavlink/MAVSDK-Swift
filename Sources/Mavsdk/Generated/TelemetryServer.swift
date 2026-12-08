@@ -1806,6 +1806,11 @@ public class TelemetryServer {
             
          
          */
+        public init(latitudeDeg: Double, longitudeDeg: Double, absoluteAltitudeM: Float) {
+            self.init(latitudeDeg: latitudeDeg, longitudeDeg: longitudeDeg, absoluteAltitudeM: absoluteAltitudeM,
+                      timestampUs: 0)
+        }
+
         public init(latitudeDeg: Double, longitudeDeg: Double, absoluteAltitudeM: Float, timestampUs: UInt64 = 0) {
             self.timestampUs = timestampUs
             self.latitudeDeg = latitudeDeg
@@ -1875,6 +1880,11 @@ public class TelemetryServer {
             
          
          */
+        public init(airspeedMS: Float, throttlePercentage: Float, climbRateMS: Float) {
+            self.init(airspeedMS: airspeedMS, throttlePercentage: throttlePercentage, climbRateMS: climbRateMS,
+                      groundspeedMS: 0, headingDeg: 0, absoluteAltitudeM: 0)
+        }
+
         public init(airspeedMS: Float, throttlePercentage: Float, climbRateMS: Float, groundspeedMS: Float = 0, headingDeg: Float = 0, absoluteAltitudeM: Float = 0) {
             self.groundspeedMS = groundspeedMS
             self.headingDeg = headingDeg

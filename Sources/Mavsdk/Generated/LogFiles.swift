@@ -168,7 +168,7 @@ public class LogFiles {
         /**
          Possible results returned for calibration commands
          */
-        public enum Result: Equatable {
+        public enum Result: Equatable, CustomStringConvertible {
             ///  Unknown result.
             case unknown
             ///  Request succeeded.
@@ -185,8 +185,10 @@ public class LogFiles {
             case fileOpenFailed
             ///  No system is connected.
             case noSystem
-            case cancelled
+            public static var cancelled: Self { .UNRECOGNIZED(8) }
             case UNRECOGNIZED(Int)
+
+            public var description: String { String(describing: rpcResult) }
 
             internal var rpcResult: Mavsdk_Rpc_LogFiles_LogFilesResult.Result {
                 switch self {
@@ -206,10 +208,8 @@ public class LogFiles {
                     return .fileOpenFailed
                 case .noSystem:
                     return .noSystem
-                case .cancelled:
-                    return .cancelled
                 case .UNRECOGNIZED(let i):
-                    return .UNRECOGNIZED(i)
+                    return .init(rawValue: i) ?? .UNRECOGNIZED(i)
                 }
             }
 

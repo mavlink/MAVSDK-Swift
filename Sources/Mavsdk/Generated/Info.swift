@@ -76,6 +76,11 @@ public class Info {
             
          
          */
+        public init(timeBootMs: UInt32, flightUid: UInt64) {
+            self.init(timeBootMs: timeBootMs, flightUid: flightUid,
+                      durationSinceArmingMs: 0, durationSinceTakeoffMs: 0)
+        }
+
         public init(timeBootMs: UInt32, flightUid: UInt64, durationSinceArmingMs: UInt32 = 0, durationSinceTakeoffMs: UInt32 = 0) {
             self.timeBootMs = timeBootMs
             self.flightUid = flightUid
@@ -287,6 +292,11 @@ public class Info {
             
          
          */
+        public init(flightSwMajor: Int32, flightSwMinor: Int32, flightSwPatch: Int32, flightSwVendorMajor: Int32, flightSwVendorMinor: Int32, flightSwVendorPatch: Int32, osSwMajor: Int32, osSwMinor: Int32, osSwPatch: Int32, flightSwGitHash: String, osSwGitHash: String) {
+            self.init(flightSwMajor: flightSwMajor, flightSwMinor: flightSwMinor, flightSwPatch: flightSwPatch, flightSwVendorMajor: flightSwVendorMajor, flightSwVendorMinor: flightSwVendorMinor, flightSwVendorPatch: flightSwVendorPatch, osSwMajor: osSwMajor, osSwMinor: osSwMinor, osSwPatch: osSwPatch, flightSwGitHash: flightSwGitHash, osSwGitHash: osSwGitHash,
+                      flightSwVersionTypeRawValue: 0)
+        }
+
         public init(flightSwMajor: Int32, flightSwMinor: Int32, flightSwPatch: Int32, flightSwVendorMajor: Int32, flightSwVendorMinor: Int32, flightSwVendorPatch: Int32, osSwMajor: Int32, osSwMinor: Int32, osSwPatch: Int32, flightSwGitHash: String, osSwGitHash: String, flightSwVersionTypeRawValue: Int = 0) {
             self.flightSwMajor = flightSwMajor
             self.flightSwMinor = flightSwMinor
@@ -483,6 +493,12 @@ public class Info {
         }
     }
 
+
+    /// Returns the first valid report from the v4 flight-information stream.
+    public func getFlightInformation() -> Single<FlightInfo> {
+        flightInformation().take(1)
+            .timeout(.seconds(15), scheduler: scheduler).asSingle()
+    }
 
     /// Streams flight information from the v4 server. Disposing cancels the RPC.
     public func flightInformation() -> Observable<FlightInfo> {

@@ -983,6 +983,11 @@ public class Telemetry {
         /// The v4 battery classification, including previously unknown values.
         public let functionRawValue: Int
 
+        public init(id: UInt32, voltageV: Float, remainingPercent: Float) {
+            self.init(id: id, voltageV: voltageV, remainingPercent: remainingPercent,
+                      temperatureCelsius: nil, currentAmps: nil, consumedAmpHours: nil, remainingSeconds: nil, functionRawValue: 0)
+        }
+
         public init(id: UInt32, voltageV: Float, remainingPercent: Float,
                     temperatureCelsius: Float? = nil, currentAmps: Float? = nil,
                     consumedAmpHours: Float? = nil, remainingSeconds: Float? = nil,
@@ -995,6 +1000,13 @@ public class Telemetry {
             self.consumedAmpHours = consumedAmpHours
             self.remainingSeconds = remainingSeconds
             self.functionRawValue = functionRawValue
+        }
+
+        public static func == (lhs: Battery, rhs: Battery) -> Bool {
+            lhs.id == rhs.id && lhs.voltageV == rhs.voltageV &&
+                lhs.remainingPercent == rhs.remainingPercent && lhs.temperatureCelsius == rhs.temperatureCelsius &&
+                lhs.currentAmps == rhs.currentAmps && lhs.consumedAmpHours == rhs.consumedAmpHours &&
+                lhs.remainingSeconds == rhs.remainingSeconds && lhs.functionRawValue == rhs.functionRawValue
         }
 
         internal var rpcBattery: Mavsdk_Rpc_Telemetry_Battery {

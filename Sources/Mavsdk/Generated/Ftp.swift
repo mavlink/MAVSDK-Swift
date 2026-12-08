@@ -118,7 +118,7 @@ public class Ftp {
         /**
          Possible results returned for FTP commands
          */
-        public enum Result: Equatable {
+        public enum Result: Equatable, CustomStringConvertible {
             ///  Unknown result.
             case unknown
             ///  Success.
@@ -146,8 +146,10 @@ public class Ftp {
             ///  No system connected.
             case noSystem
             /// Directory is not empty.
-            case directoryNotEmpty
+            public static var directoryNotEmpty: Self { .UNRECOGNIZED(13) }
             case UNRECOGNIZED(Int)
+
+            public var description: String { String(describing: rpcResult) }
 
             internal var rpcResult: Mavsdk_Rpc_Ftp_FtpResult.Result {
                 switch self {
@@ -177,10 +179,8 @@ public class Ftp {
                     return .protocolError
                 case .noSystem:
                     return .noSystem
-                case .directoryNotEmpty:
-                    return .directoryNotEmpty
                 case .UNRECOGNIZED(let i):
-                    return .UNRECOGNIZED(i)
+                    return .init(rawValue: i) ?? .UNRECOGNIZED(i)
                 }
             }
 

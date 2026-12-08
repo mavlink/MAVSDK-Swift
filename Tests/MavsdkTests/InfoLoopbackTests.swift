@@ -120,6 +120,14 @@ final class InfoLoopbackTests: XCTestCase {
         }
     }
 
+    func testLegacyFlightInformationGetterReturnsFirstV4Report() throws {
+        try withInfo(result: .success) { info in
+            let result = try info.getFlightInformation().toBlocking(timeout: 3).single()
+            XCTAssertEqual(result.timeBootMs, 120)
+            XCTAssertEqual(result.durationSinceArmingMs, 50)
+        }
+    }
+
     func testReadOnlyStreamReportsTransportStatus() throws {
         try withInfo(result: .unknown) { info in
             XCTAssertThrowsError(try info.flightInformation().toBlocking(timeout: 3).toArray()) { error in
