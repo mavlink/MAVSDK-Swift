@@ -15,14 +15,19 @@ jobs:
   build:
     name: Swift tests, coverage, and Apple framework checks
     runs-on: macos-15
+    timeout-minutes: 40
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Test the pinned MAVSDK Apple framework
-        run: bash verification-tools/verify-apple-candidate.sh
+      - name: Debug tests, coverage, and Apple framework validation
+        timeout-minutes: 15
+        run: bash verification-tools/verify-apple-candidate.sh debug
+      - name: Release tests
+        timeout-minutes: 24
+        run: bash verification-tools/verify-apple-candidate.sh release
   generate-docs:
     name: generate documentation
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')

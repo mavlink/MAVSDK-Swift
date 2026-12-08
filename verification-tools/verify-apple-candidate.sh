@@ -2,6 +2,12 @@
 # Run the published-binary Swift SDK checks without contacting any vehicle.
 set -euo pipefail
 
+phase="${1:-all}"
+if [[ "$#" -gt 1 || ( "$phase" != all && "$phase" != debug && "$phase" != release ) ]]; then
+    echo "Usage: $0 [all|debug|release]" >&2
+    exit 2
+fi
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$ROOT"
 SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/mavsdk-validation.XXXXXX")"
@@ -12,37 +18,41 @@ if [[ -n "${MAVSDK_SWIFTPM_CACHE_PATH:-}" ]]; then
 fi
 
 swift --version
-swift test "${args[@]}" --force-resolved-versions --enable-code-coverage
-bin="$(swift build "${args[@]}" --show-bin-path -c debug)"
-# The SwiftPM build systems name the test product differently. Resolve it
-# from the selected Debug bin directory rather than assuming one layout.
-test_binary=
-for name in MavsdkPackageTests MavsdkTests; do
-    candidate="$bin/$name.xctest/Contents/MacOS/$name"
-    if [[ -f "$candidate" ]]; then
-        if [[ -n "$test_binary" ]]; then
-            echo "Found multiple test products in $bin; use a clean build directory." >&2
-            exit 1
+if [[ "$phase" != release ]]; then
+    swift test "${args[@]}" --force-resolved-versions --enable-code-coverage
+    bin="$(swift build "${args[@]}" --show-bin-path -c debug)"
+    # The SwiftPM build systems name the test product differently. Resolve it
+    # from the selected Debug bin directory rather than assuming one layout.
+    test_binary=
+    for name in MavsdkPackageTests MavsdkTests; do
+        candidate="$bin/$name.xctest/Contents/MacOS/$name"
+        if [[ -f "$candidate" ]]; then
+            if [[ -n "$test_binary" ]]; then
+                echo "Found multiple test products in $bin; use a clean build directory." >&2
+                exit 1
+            fi
+            test_binary="$candidate"
         fi
-        test_binary="$candidate"
+    done
+    if [[ -z "$test_binary" ]]; then
+        echo "No MAVSDK test product found in $bin." >&2
+        exit 1
     fi
-done
-if [[ -z "$test_binary" ]]; then
-    echo "No MAVSDK test product found in $bin." >&2
-    exit 1
-fi
-echo "Exporting coverage from $(basename "$test_binary")"
-xcrun llvm-cov export -summary-only "$test_binary" \
-    -instr-profile "$bin/codecov/default.profdata" > "$SCRATCH/coverage.json"
-swift package describe --type json > "$SCRATCH/package.json"
-python3 verification-tools/coverage_gate.py "$SCRATCH/coverage.json" \
-    --package-description "$SCRATCH/package.json"
+    echo "Exporting coverage from $(basename "$test_binary")"
+    xcrun llvm-cov export -summary-only "$test_binary" \
+        -instr-profile "$bin/codecov/default.profdata" > "$SCRATCH/coverage.json"
+    swift package describe --type json > "$SCRATCH/package.json"
+    python3 verification-tools/coverage_gate.py "$SCRATCH/coverage.json" \
+        --package-description "$SCRATCH/package.json"
 
-framework="$(find .build/artifacts -type d -name mavsdk_server.xcframework -print)"
-if [[ ! -d "$framework" ]]; then
-    echo 'Expected exactly one resolved MAVSDK XCFramework in the default build directory.' >&2
-    exit 1
+    framework="$(find .build/artifacts -type d -name mavsdk_server.xcframework -print)"
+    if [[ ! -d "$framework" ]]; then
+        echo 'Expected exactly one resolved MAVSDK XCFramework in the default build directory.' >&2
+        exit 1
+    fi
+    python3 verification-tools/check-binary-deployment-targets.py "$SCRATCH/package.json" "$framework"
 fi
-python3 verification-tools/check-binary-deployment-targets.py "$SCRATCH/package.json" "$framework"
-swift test "${args[@]}" --force-resolved-versions -c release
+if [[ "$phase" != debug ]]; then
+    swift test "${args[@]}" --force-resolved-versions -c release
+fi
 git diff --exit-code -- Package.resolved
