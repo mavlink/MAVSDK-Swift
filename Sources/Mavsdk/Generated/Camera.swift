@@ -7,15 +7,45 @@ import NIO
  Can be used to manage cameras that implement the MAVLink
  Camera Protocol: https://mavlink.io/en/protocol/camera.html.
 
- Currently only a single camera is supported.
- When multiple cameras are supported the plugin will need to be
- instantiated separately for every camera and the camera selected using
- `select_camera`.
+ Component-aware overloads accept a MAVLink camera component ID.
+ The convenience overloads for setting, mode, and interval use the standard primary camera (100).
+ Other legacy camera operations must be checked individually for v4 compatibility.
  */
 public class Camera {
     private let service: Mavsdk_Rpc_Camera_CameraServiceClient
     private let scheduler: SchedulerType
     private let clientEventLoopGroup: EventLoopGroup
+    private static let primaryCameraComponentID: Int32 = 100
+
+    private static func invalidComponentID(_ id: Int32) -> CameraError? {
+        guard (1...255).contains(id) else {
+            return CameraError(code: .wrongArgument, description: "Camera component ID must be in 1...255.")
+        }
+        return nil
+    }
+
+    private func checkedUnary<Request, Reply, Value>(
+        _ start: @escaping (CallOptions) -> UnaryCall<Request, Reply>,
+        result: @escaping (Reply) -> Mavsdk_Rpc_Camera_CameraResult?,
+        decode: @escaping (Reply) throws -> Value
+    ) -> Single<Value> {
+        Single.create { receiver in
+            let call = start(CallOptions(timeLimit: .timeout(.seconds(15))))
+            call.response.whenComplete { response in
+                receiver(response.flatMap { reply in
+                    guard let raw = result(reply) else {
+                        return .failure(RuntimeCameraError("Missing camera result"))
+                    }
+                    let translated = CameraResult.translateFromRpc(raw)
+                    guard translated.result == .success else {
+                        return .failure(CameraError(code: translated.result, description: translated.resultStr))
+                    }
+                    return Result { try decode(reply) }
+                })
+            }
+            return Disposables.create { call.cancel(promise: nil) }
+        }
+    }
 
     /**
      Initializes a new `Camera` plugin.
@@ -1466,32 +1496,20 @@ public class Camera {
      
      */
     public func startPhotoInterval(intervalS: Float) -> Completable {
-        return Completable.create { completable in
-            var request = Mavsdk_Rpc_Camera_StartPhotoIntervalRequest()
+        startPhotoInterval(componentID: Self.primaryCameraComponentID, intervalS: intervalS)
+    }
 
-            
-                
-            request.intervalS = intervalS
-                
-            
-
-            do {
-                
-                let response = self.service.startPhotoInterval(request)
-
-                let result = try response.response.wait().cameraResult
-                if (result.result == Mavsdk_Rpc_Camera_CameraResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(CameraError(code: CameraResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
-            }
-
-            return Disposables.create()
-        }
+    /// Calls MAVSDK v4 for one explicitly identified camera component.
+    public func startPhotoInterval(componentID: Int32, intervalS: Float) -> Completable {
+        if let error = Self.invalidComponentID(componentID) { return .error(error) }
+        var request = Mavsdk_Rpc_Camera_StartPhotoIntervalRequest()
+        request.componentID = componentID
+        request.intervalS = intervalS
+        return checkedUnary(
+            { self.service.startPhotoInterval(request, callOptions: $0) },
+            result: { $0.hasCameraResult ? $0.cameraResult : nil },
+            decode: { _ in () }
+        ).asCompletable()
     }
 
     /**
@@ -1651,32 +1669,20 @@ public class Camera {
      
      */
     public func setMode(mode: Mode) -> Completable {
-        return Completable.create { completable in
-            var request = Mavsdk_Rpc_Camera_SetModeRequest()
+        setMode(componentID: Self.primaryCameraComponentID, mode: mode)
+    }
 
-            
-                
-            request.mode = mode.rpcMode
-                
-            
-
-            do {
-                
-                let response = self.service.setMode(request)
-
-                let result = try response.response.wait().cameraResult
-                if (result.result == Mavsdk_Rpc_Camera_CameraResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(CameraError(code: CameraResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
-            }
-
-            return Disposables.create()
-        }
+    /// Calls MAVSDK v4 for one explicitly identified camera component.
+    public func setMode(componentID: Int32, mode: Mode) -> Completable {
+        if let error = Self.invalidComponentID(componentID) { return .error(error) }
+        var request = Mavsdk_Rpc_Camera_SetModeRequest()
+        request.componentID = componentID
+        request.mode = mode.rpcMode
+        return checkedUnary(
+            { self.service.setMode(request, callOptions: $0) },
+            result: { $0.hasCameraResult ? $0.cameraResult : nil },
+            decode: { _ in () }
+        ).asCompletable()
     }
 
     /**
@@ -1863,32 +1869,20 @@ public class Camera {
      
      */
     public func setSetting(setting: Setting) -> Completable {
-        return Completable.create { completable in
-            var request = Mavsdk_Rpc_Camera_SetSettingRequest()
+        setSetting(componentID: Self.primaryCameraComponentID, setting: setting)
+    }
 
-            
-                
-            request.setting = setting.rpcSetting
-                
-            
-
-            do {
-                
-                let response = self.service.setSetting(request)
-
-                let result = try response.response.wait().cameraResult
-                if (result.result == Mavsdk_Rpc_Camera_CameraResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(CameraError(code: CameraResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
-            }
-
-            return Disposables.create()
-        }
+    /// Calls MAVSDK v4 for one explicitly identified camera component.
+    public func setSetting(componentID: Int32, setting: Setting) -> Completable {
+        if let error = Self.invalidComponentID(componentID) { return .error(error) }
+        var request = Mavsdk_Rpc_Camera_SetSettingRequest()
+        request.componentID = componentID
+        request.setting = setting.rpcSetting
+        return checkedUnary(
+            { self.service.setSetting(request, callOptions: $0) },
+            result: { $0.hasCameraResult ? $0.cameraResult : nil },
+            decode: { _ in () }
+        ).asCompletable()
     }
 
     /**
@@ -1900,37 +1894,23 @@ public class Camera {
      
      */
     public func getSetting(setting: Setting) -> Single<Setting> {
-        return Single<Setting>.create { single in
-            var request = Mavsdk_Rpc_Camera_GetSettingRequest()
+        getSetting(componentID: Self.primaryCameraComponentID, setting: setting)
+    }
 
-            
-                
-            request.setting = setting.rpcSetting
-                
-            
-
-            do {
-                let response = self.service.getSetting(request)
-
-                
-                let result = try response.response.wait().cameraResult
-                if (result.result != Mavsdk_Rpc_Camera_CameraResult.Result.success) {
-                    single(.failure(CameraError(code: CameraResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-
-                    return Disposables.create()
-                }
-                
-
-    	    
-                    let setting = try Setting.translateFromRpc(response.response.wait().setting)
-                
-                single(.success(setting))
-            } catch {
-                single(.failure(error))
+    /// Calls MAVSDK v4 for one explicitly identified camera component.
+    public func getSetting(componentID: Int32, setting: Setting) -> Single<Setting> {
+        if let error = Self.invalidComponentID(componentID) { return .error(error) }
+        var request = Mavsdk_Rpc_Camera_GetSettingRequest()
+        request.componentID = componentID
+        request.setting = setting.rpcSetting
+        return checkedUnary(
+            { self.service.getSetting(request, callOptions: $0) },
+            result: { $0.hasCameraResult ? $0.cameraResult : nil },
+            decode: { reply in
+                guard reply.hasSetting else { throw RuntimeCameraError("Missing camera setting") }
+                return Setting.translateFromRpc(reply.setting)
             }
-
-            return Disposables.create()
-        }
+        )
     }
 
     /**

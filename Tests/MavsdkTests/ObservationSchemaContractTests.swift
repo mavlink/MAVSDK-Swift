@@ -1573,8 +1573,8 @@ final class ObservationSchemaContractTests: XCTestCase {
                    omissions: [""])
     }
     func testCameraStartPhotoIntervalRequest() throws {
-        try verify(Mavsdk_Rpc_Camera_StartPhotoIntervalRequest.self, "legacy", wire: "DQAAoD8=", json: #"{"intervalS": 1.25}"#,
-                   omissions: [""])
+        try verify(Mavsdk_Rpc_Camera_StartPhotoIntervalRequest.self, "v4", wire: "CCUVAAAQQA==", json: #"{"componentId": 37, "intervalS": 2.25}"#,
+                   omissions: ["FQAAEEA=", "CCU="])
     }
     func testCameraStartPhotoIntervalResponse() throws {
         try verify(Mavsdk_Rpc_Camera_StartPhotoIntervalResponse.self, "v4", wire: "ChAIAxIMZml4dHVyZS0zLcOp", json: #"{"cameraResult": {"result": "RESULT_BUSY", "resultStr": "fixture-3-é"}}"#,
@@ -1621,8 +1621,8 @@ final class ObservationSchemaContractTests: XCTestCase {
                    omissions: [""])
     }
     func testCameraSetModeRequest() throws {
-        try verify(Mavsdk_Rpc_Camera_SetModeRequest.self, "legacy", wire: "CAI=", json: #"{"mode": "MODE_VIDEO"}"#,
-                   omissions: [""])
+        try verify(Mavsdk_Rpc_Camera_SetModeRequest.self, "v4", wire: "CCUQAQ==", json: #"{"componentId": 37, "mode": "MODE_PHOTO"}"#,
+                   omissions: ["EAE=", "CCU="])
     }
     func testCameraSetModeResponse() throws {
         try verify(Mavsdk_Rpc_Camera_SetModeResponse.self, "v4", wire: "ChAIAxIMZml4dHVyZS0zLcOp", json: #"{"cameraResult": {"result": "RESULT_BUSY", "resultStr": "fixture-3-é"}}"#,
@@ -1697,16 +1697,16 @@ final class ObservationSchemaContractTests: XCTestCase {
                    omissions: [""])
     }
     func testCameraSetSettingRequest() throws {
-        try verify(Mavsdk_Rpc_Camera_SetSettingRequest.self, "legacy", wire: "CjwKDGZpeHR1cmUtMi3DqRIMZml4dHVyZS0zLcOpGhwKDGZpeHR1cmUtNS3DqRIMZml4dHVyZS02LcOpIAE=", json: #"{"setting": {"isRange": true, "option": {"optionDescription": "fixture-6-é", "optionId": "fixture-5-é"}, "settingDescription": "fixture-3-é", "settingId": "fixture-2-é"}}"#,
-                   omissions: [""])
+        try verify(Mavsdk_Rpc_Camera_SetSettingRequest.self, "v4", wire: "CCUSPAoMZml4dHVyZS0zLcOpEgxmaXh0dXJlLTQtw6kaHAoMZml4dHVyZS02LcOpEgxmaXh0dXJlLTctw6kgAQ==", json: #"{"componentId": 37, "setting": {"isRange": true, "option": {"optionDescription": "fixture-7-é", "optionId": "fixture-6-é"}, "settingDescription": "fixture-4-é", "settingId": "fixture-3-é"}}"#,
+                   omissions: ["EjwKDGZpeHR1cmUtMy3DqRIMZml4dHVyZS00LcOpGhwKDGZpeHR1cmUtNi3DqRIMZml4dHVyZS03LcOpIAE=", "CCU="])
     }
     func testCameraSetSettingResponse() throws {
         try verify(Mavsdk_Rpc_Camera_SetSettingResponse.self, "v4", wire: "ChAIAxIMZml4dHVyZS0zLcOp", json: #"{"cameraResult": {"result": "RESULT_BUSY", "resultStr": "fixture-3-é"}}"#,
                    omissions: [""])
     }
     func testCameraGetSettingRequest() throws {
-        try verify(Mavsdk_Rpc_Camera_GetSettingRequest.self, "legacy", wire: "CjwKDGZpeHR1cmUtMi3DqRIMZml4dHVyZS0zLcOpGhwKDGZpeHR1cmUtNS3DqRIMZml4dHVyZS02LcOpIAE=", json: #"{"setting": {"isRange": true, "option": {"optionDescription": "fixture-6-é", "optionId": "fixture-5-é"}, "settingDescription": "fixture-3-é", "settingId": "fixture-2-é"}}"#,
-                   omissions: [""])
+        try verify(Mavsdk_Rpc_Camera_GetSettingRequest.self, "v4", wire: "CCUSPAoMZml4dHVyZS0zLcOpEgxmaXh0dXJlLTQtw6kaHAoMZml4dHVyZS02LcOpEgxmaXh0dXJlLTctw6kgAQ==", json: #"{"componentId": 37, "setting": {"isRange": true, "option": {"optionDescription": "fixture-7-é", "optionId": "fixture-6-é"}, "settingDescription": "fixture-4-é", "settingId": "fixture-3-é"}}"#,
+                   omissions: ["EjwKDGZpeHR1cmUtMy3DqRIMZml4dHVyZS00LcOpGhwKDGZpeHR1cmUtNi3DqRIMZml4dHVyZS03LcOpIAE=", "CCU="])
     }
     func testCameraGetSettingResponse() throws {
         try verify(Mavsdk_Rpc_Camera_GetSettingResponse.self, "v4", wire: "ChAIAxIMZml4dHVyZS0zLcOpEjwKDGZpeHR1cmUtMy3DqRIMZml4dHVyZS00LcOpGhwKDGZpeHR1cmUtNi3DqRIMZml4dHVyZS03LcOpIAE=", json: #"{"cameraResult": {"result": "RESULT_BUSY", "resultStr": "fixture-3-é"}, "setting": {"isRange": true, "option": {"optionDescription": "fixture-7-é", "optionId": "fixture-6-é"}, "settingDescription": "fixture-4-é", "settingId": "fixture-3-é"}}"#,

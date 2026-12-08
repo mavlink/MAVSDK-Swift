@@ -972,6 +972,7 @@ final class UnaryAdapterContractTests: XCTestCase {
 
     func testCameraStartPhotoInterval() throws {
         var request = Mavsdk_Rpc_Camera_StartPhotoIntervalRequest()
+        request.componentID = 37
         request.intervalS = 1.25
         var success = Mavsdk_Rpc_Camera_StartPhotoIntervalResponse()
         success.cameraResult.result = .success
@@ -984,7 +985,7 @@ final class UnaryAdapterContractTests: XCTestCase {
             let service = Mavsdk_Rpc_Camera_CameraServiceClient(
                 channel: channel, defaultCallOptions: .init(timeLimit: .timeout(.seconds(2))))
             let client = Camera(service: service, scheduler: MainScheduler.instance, eventLoopGroup: group)
-            return client.startPhotoInterval(intervalS: 1.25).andThen(Single.just(true))
+            return client.startPhotoInterval(componentID: 37, intervalS: 1.25).andThen(Single.just(true))
         }
     }
 
@@ -1075,6 +1076,7 @@ final class UnaryAdapterContractTests: XCTestCase {
 
     func testCameraSetMode() throws {
         var request = Mavsdk_Rpc_Camera_SetModeRequest()
+        request.componentID = 37
         request.mode = .video
         var success = Mavsdk_Rpc_Camera_SetModeResponse()
         success.cameraResult.result = .success
@@ -1087,7 +1089,7 @@ final class UnaryAdapterContractTests: XCTestCase {
             let service = Mavsdk_Rpc_Camera_CameraServiceClient(
                 channel: channel, defaultCallOptions: .init(timeLimit: .timeout(.seconds(2))))
             let client = Camera(service: service, scheduler: MainScheduler.instance, eventLoopGroup: group)
-            return client.setMode(mode: .video).andThen(Single.just(true))
+            return client.setMode(componentID: 37, mode: .video).andThen(Single.just(true))
         }
     }
 
@@ -1130,6 +1132,28 @@ final class UnaryAdapterContractTests: XCTestCase {
     func testCameraGetSetting() throws {
         let setting = Camera.Setting(settingID: "fixture", settingDescription: "", option: .init(optionID: "a", optionDescription: ""), isRange: false)
         var request = Mavsdk_Rpc_Camera_GetSettingRequest()
+        request.componentID = 37
+        request.setting = setting.rpcSetting
+        var success = Mavsdk_Rpc_Camera_GetSettingResponse()
+        success.cameraResult.result = .success
+        success.setting.settingID = "fixture-return"
+        var rejected = Mavsdk_Rpc_Camera_GetSettingResponse()
+        rejected.cameraResult.result = .UNRECOGNIZED(23456)
+        rejected.cameraResult.resultStr = "rejected by fixture"
+        try verify(LocalCameraProvider.init, "GetSetting", request: request,
+                   success: success, rejection: rejected, expected: "fixture-return",
+                   checkError: { ($0 as? Camera.CameraError)?.description }) { channel, group in
+            let service = Mavsdk_Rpc_Camera_CameraServiceClient(
+                channel: channel, defaultCallOptions: .init(timeLimit: .timeout(.seconds(2))))
+            let client = Camera(service: service, scheduler: MainScheduler.instance, eventLoopGroup: group)
+            return client.getSetting(componentID: 37, setting: setting).map(\.settingID)
+        }
+    }
+
+    func testCameraGetSettingConvenienceUsesPrimaryComponent() throws {
+        let setting = Camera.Setting(settingID: "fixture", settingDescription: "", option: .init(optionID: "a", optionDescription: ""), isRange: false)
+        var request = Mavsdk_Rpc_Camera_GetSettingRequest()
+        request.componentID = 100
         request.setting = setting.rpcSetting
         var success = Mavsdk_Rpc_Camera_GetSettingResponse()
         success.cameraResult.result = .success
@@ -1150,6 +1174,7 @@ final class UnaryAdapterContractTests: XCTestCase {
     func testCameraSetSetting() throws {
         let setting = Camera.Setting(settingID: "fixture", settingDescription: "", option: .init(optionID: "a", optionDescription: ""), isRange: false)
         var request = Mavsdk_Rpc_Camera_SetSettingRequest()
+        request.componentID = 37
         request.setting = setting.rpcSetting
         var success = Mavsdk_Rpc_Camera_SetSettingResponse()
         success.cameraResult.result = .success
@@ -1162,7 +1187,7 @@ final class UnaryAdapterContractTests: XCTestCase {
             let service = Mavsdk_Rpc_Camera_CameraServiceClient(
                 channel: channel, defaultCallOptions: .init(timeLimit: .timeout(.seconds(2))))
             let client = Camera(service: service, scheduler: MainScheduler.instance, eventLoopGroup: group)
-            return client.setSetting(setting: setting).andThen(Single.just(true))
+            return client.setSetting(componentID: 37, setting: setting).andThen(Single.just(true))
         }
     }
 

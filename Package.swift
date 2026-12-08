@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
   name: "Mavsdk",
   platforms: [
-    .iOS(.v14),
+    .iOS(.v15),
     .macOS("15.0")
   ],
   products: [

@@ -3448,31 +3448,49 @@ public class Telemetry {
      
      */
     public func setRateAttitude(rateHz: Double) -> Completable {
-        return Completable.create { completable in
+        setRateAttitudeQuaternion(rateHz: rateHz)
+    }
+
+    /// Set the quaternion attitude stream rate, preserving the legacy rate semantics.
+    public func setRateAttitudeQuaternion(rateHz: Double) -> Completable {
+        setAttitudeRate(rateHz, euler: false)
+    }
+
+    /// Set the separate Euler-angle attitude stream rate.
+    public func setRateAttitudeEuler(rateHz: Double) -> Completable {
+        setAttitudeRate(rateHz, euler: true)
+    }
+
+    private func setAttitudeRate(_ rateHz: Double, euler: Bool) -> Completable {
+        Completable.create { receiver in
             var request = Mavsdk_Rpc_Telemetry_SetRateAttitudeRequest()
-
-            
-                
             request.rateHz = rateHz
-                
-            
-
-            do {
-                
-                let response = self.service.setRateAttitude(request)
-
-                let result = try response.response.wait().telemetryResult
-                if (result.result == Mavsdk_Rpc_Telemetry_TelemetryResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(TelemetryError(code: TelemetryResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
+            let options = CallOptions(timeLimit: .timeout(.seconds(15)))
+            // Both v4 attitude requests/responses retain the legacy field numbers and types.
+            let call: UnaryCall<Mavsdk_Rpc_Telemetry_SetRateAttitudeRequest, Mavsdk_Rpc_Telemetry_SetRateAttitudeResponse>
+            if euler {
+                call = self.service.makeUnaryCall(
+                    path: "/mavsdk.rpc.telemetry.TelemetryService/SetRateAttitudeEuler",
+                    request: request, callOptions: options)
+            } else {
+                call = self.service.setRateAttitude(request, callOptions: options)
             }
-
-            return Disposables.create()
+            call.response.whenComplete { response in
+                switch response {
+                case .failure(let error):
+                    receiver(.error(error))
+                case .success(let reply):
+                    let raw = reply.telemetryResult
+                    if reply.hasTelemetryResult && raw.result == .success {
+                        receiver(.completed)
+                    } else {
+                        receiver(.error(TelemetryError(
+                            code: TelemetryResult.Result.translateFromRpc(raw.result),
+                            description: reply.hasTelemetryResult ? raw.resultStr : "Missing attitude rate result")))
+                    }
+                }
+            }
+            return Disposables.create { call.cancel(promise: nil) }
         }
     }
 

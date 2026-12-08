@@ -22,6 +22,36 @@ final class CameraV4ObservationTests: XCTestCase {
                               eventLoopGroup: group))
     }
 
+    func testGetSettingRejectsInvalidComponentBeforeCallingTheServer() throws {
+        let setting = Camera.Setting(settingID: "fixture", settingDescription: "",
+                                     option: .init(optionID: "choice", optionDescription: ""), isRange: false)
+        try withCamera({ _ in }) { client in
+            for id: Int32 in [-1, 0, 256] {
+                XCTAssertThrowsError(try client.getSetting(componentID: id, setting: setting)
+                    .toBlocking(timeout: 3).single()) {
+                    XCTAssertEqual(($0 as? Camera.CameraError)?.code, .wrongArgument)
+                }
+            }
+        }
+    }
+
+    func testGetSettingDistinguishesMissingEnvelopeFromMissingSetting() throws {
+        let setting = Camera.Setting(settingID: "fixture", settingDescription: "",
+                                     option: .init(optionID: "choice", optionDescription: ""), isRange: false)
+        let replies: [(Mavsdk_Rpc_Camera_GetSettingResponse, String)] = [
+            (.init(), "Missing camera result"),
+            (.with { $0.cameraResult.result = .success }, "Missing camera setting")
+        ]
+        for (reply, message) in replies {
+            try withCamera({ $0.settingReply = reply }) { client in
+                XCTAssertThrowsError(try client.getSetting(componentID: 37, setting: setting)
+                    .toBlocking(timeout: 3).single()) {
+                    XCTAssertEqual(($0 as? Camera.RuntimeCameraError)?.description, message)
+                }
+            }
+        }
+    }
+
     func testInventoryRetainsOrderedOpaqueIDsAndLegacyProjection() throws {
         let first = Mavsdk_Rpc_Camera_Information.with {
             $0.componentID = 27; $0.vendorName = "Atelier"; $0.modelName = "Ébauche"

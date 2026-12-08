@@ -1147,7 +1147,7 @@ extension Mavsdk_Rpc_Telemetry_TelemetryServiceClientProtocol {
     callOptions: CallOptions? = nil
   ) -> UnaryCall<Mavsdk_Rpc_Telemetry_SetRateAttitudeRequest, Mavsdk_Rpc_Telemetry_SetRateAttitudeResponse> {
     return self.makeUnaryCall(
-      path: "/mavsdk.rpc.telemetry.TelemetryService/SetRateAttitude",
+      path: "/mavsdk.rpc.telemetry.TelemetryService/SetRateAttitudeQuaternion",
       request: request,
       callOptions: callOptions ?? self.defaultCallOptions,
       interceptors: self.interceptors?.makeSetRateAttitudeInterceptors() ?? []
@@ -2183,7 +2183,7 @@ extension Mavsdk_Rpc_Telemetry_TelemetryServiceProvider {
         userFunction: self.setRateVtolState(request:context:)
       )
 
-    case "SetRateAttitude":
+    case "SetRateAttitudeQuaternion":
       return UnaryServerHandler(
         context: context,
         requestDeserializer: ProtobufDeserializer<Mavsdk_Rpc_Telemetry_SetRateAttitudeRequest>(),

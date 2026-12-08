@@ -9,6 +9,7 @@ final class CameraObservationFixture: Mavsdk_Rpc_Camera_CameraServiceProvider {
     var photoComponent: Int32?
     var photoReply = Mavsdk_Rpc_Camera_ListPhotosResponse()
     var photoResponseDelay: TimeAmount?
+    var settingReply = Mavsdk_Rpc_Camera_GetSettingResponse()
     var subscribeVideoStreamInfoReplies: [Mavsdk_Rpc_Camera_VideoStreamInfoResponse] = []
     var subscribeCaptureInfoReplies: [Mavsdk_Rpc_Camera_CaptureInfoResponse] = []
     var subscribeStorageReplies: [Mavsdk_Rpc_Camera_StorageResponse] = []
@@ -111,7 +112,7 @@ final class CameraObservationFixture: Mavsdk_Rpc_Camera_CameraServiceProvider {
     }
 
     func getSetting(request: Mavsdk_Rpc_Camera_GetSettingRequest, context: StatusOnlyCallContext) -> EventLoopFuture<Mavsdk_Rpc_Camera_GetSettingResponse> {
-        context.eventLoop.makeFailedFuture(GRPCStatus(code: .unimplemented))
+        context.eventLoop.makeSucceededFuture(settingReply)
     }
 
     func formatStorage(request: Mavsdk_Rpc_Camera_FormatStorageRequest, context: StatusOnlyCallContext) -> EventLoopFuture<Mavsdk_Rpc_Camera_FormatStorageResponse> {

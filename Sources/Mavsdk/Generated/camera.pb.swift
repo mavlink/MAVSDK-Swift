@@ -179,6 +179,9 @@ struct Mavsdk_Rpc_Camera_TakePhotoResponse {
 }
 
 struct Mavsdk_Rpc_Camera_StartPhotoIntervalRequest {
+  /// MAVLink component ID.
+  var componentID: Int32 = 0
+
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -368,6 +371,9 @@ struct Mavsdk_Rpc_Camera_StopVideoStreamingResponse {
 }
 
 struct Mavsdk_Rpc_Camera_SetModeRequest {
+  /// MAVLink component ID.
+  var componentID: Int32 = 0
+
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -691,6 +697,9 @@ struct Mavsdk_Rpc_Camera_PossibleSettingOptionsResponse {
 }
 
 struct Mavsdk_Rpc_Camera_SetSettingRequest {
+  /// MAVLink component ID.
+  var componentID: Int32 = 0
+
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -734,6 +743,9 @@ struct Mavsdk_Rpc_Camera_SetSettingResponse {
 }
 
 struct Mavsdk_Rpc_Camera_GetSettingRequest {
+  /// MAVLink component ID.
+  var componentID: Int32 = 0
+
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -1725,7 +1737,8 @@ extension Mavsdk_Rpc_Camera_TakePhotoResponse: SwiftProtobuf.Message, SwiftProto
 extension Mavsdk_Rpc_Camera_StartPhotoIntervalRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".StartPhotoIntervalRequest"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
-    1: .standard(proto: "interval_s"),
+    1: .standard(proto: "component_id"),
+    2: .standard(proto: "interval_s"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -1734,20 +1747,25 @@ extension Mavsdk_Rpc_Camera_StartPhotoIntervalRequest: SwiftProtobuf.Message, Sw
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularFloatField(value: &self.intervalS) }()
+      case 1: try decoder.decodeSingularInt32Field(value: &self.componentID)
+      case 2: try { try decoder.decodeSingularFloatField(value: &self.intervalS) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.componentID != 0 {
+      try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1)
+    }
     if self.intervalS != 0 {
-      try visitor.visitSingularFloatField(value: self.intervalS, fieldNumber: 1)
+      try visitor.visitSingularFloatField(value: self.intervalS, fieldNumber: 2)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_StartPhotoIntervalRequest, rhs: Mavsdk_Rpc_Camera_StartPhotoIntervalRequest) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
     if lhs.intervalS != rhs.intervalS {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -2068,7 +2086,8 @@ extension Mavsdk_Rpc_Camera_StopVideoStreamingResponse: SwiftProtobuf.Message, S
 extension Mavsdk_Rpc_Camera_SetModeRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".SetModeRequest"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
-    1: .same(proto: "mode"),
+    1: .standard(proto: "component_id"),
+    2: .same(proto: "mode"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -2077,20 +2096,25 @@ extension Mavsdk_Rpc_Camera_SetModeRequest: SwiftProtobuf.Message, SwiftProtobuf
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularEnumField(value: &self.mode) }()
+      case 1: try decoder.decodeSingularInt32Field(value: &self.componentID)
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.mode) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.componentID != 0 {
+      try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1)
+    }
     if self.mode != .unknown {
-      try visitor.visitSingularEnumField(value: self.mode, fieldNumber: 1)
+      try visitor.visitSingularEnumField(value: self.mode, fieldNumber: 2)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_SetModeRequest, rhs: Mavsdk_Rpc_Camera_SetModeRequest) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
     if lhs.mode != rhs.mode {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -2643,7 +2667,8 @@ extension Mavsdk_Rpc_Camera_PossibleSettingOptionsResponse: SwiftProtobuf.Messag
 extension Mavsdk_Rpc_Camera_SetSettingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".SetSettingRequest"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
-    1: .same(proto: "setting"),
+    1: .standard(proto: "component_id"),
+    2: .same(proto: "setting"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -2652,24 +2677,29 @@ extension Mavsdk_Rpc_Camera_SetSettingRequest: SwiftProtobuf.Message, SwiftProto
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._setting) }()
+      case 1: try decoder.decodeSingularInt32Field(value: &self.componentID)
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._setting) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.componentID != 0 {
+      try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1)
+    }
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
     // https://github.com/apple/swift-protobuf/issues/1182
     try { if let v = self._setting {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
     } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_SetSettingRequest, rhs: Mavsdk_Rpc_Camera_SetSettingRequest) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
     if lhs._setting != rhs._setting {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -2715,7 +2745,8 @@ extension Mavsdk_Rpc_Camera_SetSettingResponse: SwiftProtobuf.Message, SwiftProt
 extension Mavsdk_Rpc_Camera_GetSettingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".GetSettingRequest"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
-    1: .same(proto: "setting"),
+    1: .standard(proto: "component_id"),
+    2: .same(proto: "setting"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -2724,24 +2755,29 @@ extension Mavsdk_Rpc_Camera_GetSettingRequest: SwiftProtobuf.Message, SwiftProto
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._setting) }()
+      case 1: try decoder.decodeSingularInt32Field(value: &self.componentID)
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._setting) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.componentID != 0 {
+      try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1)
+    }
     // The use of inline closures is to circumvent an issue where the compiler
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
     // https://github.com/apple/swift-protobuf/issues/1182
     try { if let v = self._setting {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
     } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_GetSettingRequest, rhs: Mavsdk_Rpc_Camera_GetSettingRequest) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
     if lhs._setting != rhs._setting {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
