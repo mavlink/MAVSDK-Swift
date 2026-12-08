@@ -52,6 +52,20 @@ final class CameraV4ObservationTests: XCTestCase {
         }
     }
 
+    func testLegacySelectionScopesPhotoListingAndRejectsOutOfRangeIndex() throws {
+        try withCamera({ fixture in
+            fixture.photoComponent = 102
+            fixture.photoReply.cameraResult.result = .success
+        }) { client in
+            XCTAssertThrowsError(try client.selectCamera(cameraID: 6).asObservable().toBlocking(timeout: 3).toArray()) {
+                XCTAssertEqual(($0 as? Camera.CameraError)?.code, .wrongArgument)
+            }
+            let result = try client.selectCamera(cameraID: 2)
+                .andThen(client.listPhotos(photosRange: .sinceConnection)).toBlocking(timeout: 3).single()
+            XCTAssertEqual(result, [])
+        }
+    }
+
     func testInventoryRetainsOrderedOpaqueIDsAndLegacyProjection() throws {
         let first = Mavsdk_Rpc_Camera_Information.with {
             $0.componentID = 27; $0.vendorName = "Atelier"; $0.modelName = "Ébauche"

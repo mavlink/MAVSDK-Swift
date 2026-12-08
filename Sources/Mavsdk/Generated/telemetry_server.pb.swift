@@ -1590,6 +1590,8 @@ struct Mavsdk_Rpc_TelemetryServer_PositionVelocityNed {
 
 /// GroundTruth message type.
 struct Mavsdk_Rpc_TelemetryServer_GroundTruth {
+  var timestampUs: UInt64 = 0
+
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -1610,6 +1612,10 @@ struct Mavsdk_Rpc_TelemetryServer_GroundTruth {
 
 /// FixedwingMetrics message type.
 struct Mavsdk_Rpc_TelemetryServer_FixedwingMetrics {
+  var groundspeedMS: Float = 0
+  var headingDeg: Float = 0
+  var absoluteAltitudeM: Float = 0
+
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -4181,6 +4187,7 @@ extension Mavsdk_Rpc_TelemetryServer_GroundTruth: SwiftProtobuf.Message, SwiftPr
     1: .standard(proto: "latitude_deg"),
     2: .standard(proto: "longitude_deg"),
     3: .standard(proto: "absolute_altitude_m"),
+    4: .standard(proto: "timestamp_us"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -4192,6 +4199,7 @@ extension Mavsdk_Rpc_TelemetryServer_GroundTruth: SwiftProtobuf.Message, SwiftPr
       case 1: try { try decoder.decodeSingularDoubleField(value: &self.latitudeDeg) }()
       case 2: try { try decoder.decodeSingularDoubleField(value: &self.longitudeDeg) }()
       case 3: try { try decoder.decodeSingularFloatField(value: &self.absoluteAltitudeM) }()
+      case 4: try decoder.decodeSingularUInt64Field(value: &self.timestampUs)
       default: break
       }
     }
@@ -4207,6 +4215,7 @@ extension Mavsdk_Rpc_TelemetryServer_GroundTruth: SwiftProtobuf.Message, SwiftPr
     if self.absoluteAltitudeM != 0 {
       try visitor.visitSingularFloatField(value: self.absoluteAltitudeM, fieldNumber: 3)
     }
+    if self.timestampUs != 0 { try visitor.visitSingularUInt64Field(value: self.timestampUs, fieldNumber: 4) }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -4214,6 +4223,7 @@ extension Mavsdk_Rpc_TelemetryServer_GroundTruth: SwiftProtobuf.Message, SwiftPr
     if lhs.latitudeDeg != rhs.latitudeDeg {return false}
     if lhs.longitudeDeg != rhs.longitudeDeg {return false}
     if lhs.absoluteAltitudeM != rhs.absoluteAltitudeM {return false}
+    if lhs.timestampUs != rhs.timestampUs {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -4225,6 +4235,9 @@ extension Mavsdk_Rpc_TelemetryServer_FixedwingMetrics: SwiftProtobuf.Message, Sw
     1: .standard(proto: "airspeed_m_s"),
     2: .standard(proto: "throttle_percentage"),
     3: .standard(proto: "climb_rate_m_s"),
+    4: .standard(proto: "groundspeed_m_s"),
+    5: .standard(proto: "heading_deg"),
+    6: .standard(proto: "absolute_altitude_m"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -4236,6 +4249,9 @@ extension Mavsdk_Rpc_TelemetryServer_FixedwingMetrics: SwiftProtobuf.Message, Sw
       case 1: try { try decoder.decodeSingularFloatField(value: &self.airspeedMS) }()
       case 2: try { try decoder.decodeSingularFloatField(value: &self.throttlePercentage) }()
       case 3: try { try decoder.decodeSingularFloatField(value: &self.climbRateMS) }()
+      case 4: try decoder.decodeSingularFloatField(value: &self.groundspeedMS)
+      case 5: try decoder.decodeSingularFloatField(value: &self.headingDeg)
+      case 6: try decoder.decodeSingularFloatField(value: &self.absoluteAltitudeM)
       default: break
       }
     }
@@ -4251,6 +4267,9 @@ extension Mavsdk_Rpc_TelemetryServer_FixedwingMetrics: SwiftProtobuf.Message, Sw
     if self.climbRateMS != 0 {
       try visitor.visitSingularFloatField(value: self.climbRateMS, fieldNumber: 3)
     }
+    if self.groundspeedMS != 0 { try visitor.visitSingularFloatField(value: self.groundspeedMS, fieldNumber: 4) }
+    if self.headingDeg != 0 { try visitor.visitSingularFloatField(value: self.headingDeg, fieldNumber: 5) }
+    if self.absoluteAltitudeM != 0 { try visitor.visitSingularFloatField(value: self.absoluteAltitudeM, fieldNumber: 6) }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -4258,6 +4277,9 @@ extension Mavsdk_Rpc_TelemetryServer_FixedwingMetrics: SwiftProtobuf.Message, Sw
     if lhs.airspeedMS != rhs.airspeedMS {return false}
     if lhs.throttlePercentage != rhs.throttlePercentage {return false}
     if lhs.climbRateMS != rhs.climbRateMS {return false}
+    if lhs.groundspeedMS != rhs.groundspeedMS {return false}
+    if lhs.headingDeg != rhs.headingDeg {return false}
+    if lhs.absoluteAltitudeM != rhs.absoluteAltitudeM {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

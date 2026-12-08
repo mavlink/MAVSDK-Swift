@@ -1784,6 +1784,8 @@ public class TelemetryServer {
      GroundTruth message type.
      */
     public struct GroundTruth: Equatable {
+        public let timestampUs: UInt64
+
         public let latitudeDeg: Double
         public let longitudeDeg: Double
         public let absoluteAltitudeM: Float
@@ -1804,7 +1806,8 @@ public class TelemetryServer {
             
          
          */
-        public init(latitudeDeg: Double, longitudeDeg: Double, absoluteAltitudeM: Float) {
+        public init(latitudeDeg: Double, longitudeDeg: Double, absoluteAltitudeM: Float, timestampUs: UInt64 = 0) {
+            self.timestampUs = timestampUs
             self.latitudeDeg = latitudeDeg
             self.longitudeDeg = longitudeDeg
             self.absoluteAltitudeM = absoluteAltitudeM
@@ -1812,6 +1815,7 @@ public class TelemetryServer {
 
         internal var rpcGroundTruth: Mavsdk_Rpc_TelemetryServer_GroundTruth {
             var rpcGroundTruth = Mavsdk_Rpc_TelemetryServer_GroundTruth()
+            rpcGroundTruth.timestampUs = timestampUs
             
                 
             rpcGroundTruth.latitudeDeg = latitudeDeg
@@ -1832,11 +1836,12 @@ public class TelemetryServer {
         }
 
         internal static func translateFromRpc(_ rpcGroundTruth: Mavsdk_Rpc_TelemetryServer_GroundTruth) -> GroundTruth {
-            return GroundTruth(latitudeDeg: rpcGroundTruth.latitudeDeg, longitudeDeg: rpcGroundTruth.longitudeDeg, absoluteAltitudeM: rpcGroundTruth.absoluteAltitudeM)
+            return GroundTruth(latitudeDeg: rpcGroundTruth.latitudeDeg, longitudeDeg: rpcGroundTruth.longitudeDeg, absoluteAltitudeM: rpcGroundTruth.absoluteAltitudeM, timestampUs: rpcGroundTruth.timestampUs)
         }
 
         public static func == (lhs: GroundTruth, rhs: GroundTruth) -> Bool {
-            return lhs.latitudeDeg == rhs.latitudeDeg
+            return lhs.timestampUs == rhs.timestampUs
+                && lhs.latitudeDeg == rhs.latitudeDeg
                 && lhs.longitudeDeg == rhs.longitudeDeg
                 && lhs.absoluteAltitudeM == rhs.absoluteAltitudeM
         }
@@ -1846,6 +1851,10 @@ public class TelemetryServer {
      FixedwingMetrics message type.
      */
     public struct FixedwingMetrics: Equatable {
+        public let groundspeedMS: Float
+        public let headingDeg: Float
+        public let absoluteAltitudeM: Float
+
         public let airspeedMS: Float
         public let throttlePercentage: Float
         public let climbRateMS: Float
@@ -1866,7 +1875,10 @@ public class TelemetryServer {
             
          
          */
-        public init(airspeedMS: Float, throttlePercentage: Float, climbRateMS: Float) {
+        public init(airspeedMS: Float, throttlePercentage: Float, climbRateMS: Float, groundspeedMS: Float = 0, headingDeg: Float = 0, absoluteAltitudeM: Float = 0) {
+            self.groundspeedMS = groundspeedMS
+            self.headingDeg = headingDeg
+            self.absoluteAltitudeM = absoluteAltitudeM
             self.airspeedMS = airspeedMS
             self.throttlePercentage = throttlePercentage
             self.climbRateMS = climbRateMS
@@ -1874,6 +1886,9 @@ public class TelemetryServer {
 
         internal var rpcFixedwingMetrics: Mavsdk_Rpc_TelemetryServer_FixedwingMetrics {
             var rpcFixedwingMetrics = Mavsdk_Rpc_TelemetryServer_FixedwingMetrics()
+            rpcFixedwingMetrics.groundspeedMS = groundspeedMS
+            rpcFixedwingMetrics.headingDeg = headingDeg
+            rpcFixedwingMetrics.absoluteAltitudeM = absoluteAltitudeM
             
                 
             rpcFixedwingMetrics.airspeedMS = airspeedMS
@@ -1894,11 +1909,12 @@ public class TelemetryServer {
         }
 
         internal static func translateFromRpc(_ rpcFixedwingMetrics: Mavsdk_Rpc_TelemetryServer_FixedwingMetrics) -> FixedwingMetrics {
-            return FixedwingMetrics(airspeedMS: rpcFixedwingMetrics.airspeedMS, throttlePercentage: rpcFixedwingMetrics.throttlePercentage, climbRateMS: rpcFixedwingMetrics.climbRateMS)
+            return FixedwingMetrics(airspeedMS: rpcFixedwingMetrics.airspeedMS, throttlePercentage: rpcFixedwingMetrics.throttlePercentage, climbRateMS: rpcFixedwingMetrics.climbRateMS, groundspeedMS: rpcFixedwingMetrics.groundspeedMS, headingDeg: rpcFixedwingMetrics.headingDeg, absoluteAltitudeM: rpcFixedwingMetrics.absoluteAltitudeM)
         }
 
         public static func == (lhs: FixedwingMetrics, rhs: FixedwingMetrics) -> Bool {
-            return lhs.airspeedMS == rhs.airspeedMS
+            return lhs.groundspeedMS == rhs.groundspeedMS && lhs.headingDeg == rhs.headingDeg && lhs.absoluteAltitudeM == rhs.absoluteAltitudeM
+                && lhs.airspeedMS == rhs.airspeedMS
                 && lhs.throttlePercentage == rhs.throttlePercentage
                 && lhs.climbRateMS == rhs.climbRateMS
         }

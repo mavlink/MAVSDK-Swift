@@ -337,7 +337,7 @@ private final class LocalCameraProvider: Mavsdk_Rpc_Camera_CameraServiceProvider
         plan.handle("GetSetting", request: request, context: context)
     }
     func formatStorage(request: Mavsdk_Rpc_Camera_FormatStorageRequest, context: StatusOnlyCallContext) -> EventLoopFuture<Mavsdk_Rpc_Camera_FormatStorageResponse> {
-        context.eventLoop.makeFailedFuture(GRPCStatus(code: .unimplemented))
+        plan.handle("FormatStorage", request: request, context: context)
     }
     func selectCamera(request: Mavsdk_Rpc_Camera_SelectCameraRequest, context: StatusOnlyCallContext) -> EventLoopFuture<Mavsdk_Rpc_Camera_SelectCameraResponse> {
         plan.handle("SelectCamera", request: request, context: context)
@@ -954,7 +954,8 @@ final class UnaryAdapterContractTests: XCTestCase {
     }
 
     func testCameraTakePhoto() throws {
-        let request = Mavsdk_Rpc_Camera_TakePhotoRequest()
+        var request = Mavsdk_Rpc_Camera_TakePhotoRequest()
+        request.componentID = 37
         var success = Mavsdk_Rpc_Camera_TakePhotoResponse()
         success.cameraResult.result = .success
         var rejected = Mavsdk_Rpc_Camera_TakePhotoResponse()
@@ -966,7 +967,7 @@ final class UnaryAdapterContractTests: XCTestCase {
             let service = Mavsdk_Rpc_Camera_CameraServiceClient(
                 channel: channel, defaultCallOptions: .init(timeLimit: .timeout(.seconds(2))))
             let client = Camera(service: service, scheduler: MainScheduler.instance, eventLoopGroup: group)
-            return client.takePhoto().andThen(Single.just(true))
+            return client.takePhoto(componentID: 37).andThen(Single.just(true))
         }
     }
 
@@ -990,7 +991,8 @@ final class UnaryAdapterContractTests: XCTestCase {
     }
 
     func testCameraStopPhotoInterval() throws {
-        let request = Mavsdk_Rpc_Camera_StopPhotoIntervalRequest()
+        var request = Mavsdk_Rpc_Camera_StopPhotoIntervalRequest()
+        request.componentID = 37
         var success = Mavsdk_Rpc_Camera_StopPhotoIntervalResponse()
         success.cameraResult.result = .success
         var rejected = Mavsdk_Rpc_Camera_StopPhotoIntervalResponse()
@@ -1002,12 +1004,13 @@ final class UnaryAdapterContractTests: XCTestCase {
             let service = Mavsdk_Rpc_Camera_CameraServiceClient(
                 channel: channel, defaultCallOptions: .init(timeLimit: .timeout(.seconds(2))))
             let client = Camera(service: service, scheduler: MainScheduler.instance, eventLoopGroup: group)
-            return client.stopPhotoInterval().andThen(Single.just(true))
+            return client.stopPhotoInterval(componentID: 37).andThen(Single.just(true))
         }
     }
 
     func testCameraStartVideo() throws {
-        let request = Mavsdk_Rpc_Camera_StartVideoRequest()
+        var request = Mavsdk_Rpc_Camera_StartVideoRequest()
+        request.componentID = 37
         var success = Mavsdk_Rpc_Camera_StartVideoResponse()
         success.cameraResult.result = .success
         var rejected = Mavsdk_Rpc_Camera_StartVideoResponse()
@@ -1019,12 +1022,13 @@ final class UnaryAdapterContractTests: XCTestCase {
             let service = Mavsdk_Rpc_Camera_CameraServiceClient(
                 channel: channel, defaultCallOptions: .init(timeLimit: .timeout(.seconds(2))))
             let client = Camera(service: service, scheduler: MainScheduler.instance, eventLoopGroup: group)
-            return client.startVideo().andThen(Single.just(true))
+            return client.startVideo(componentID: 37).andThen(Single.just(true))
         }
     }
 
     func testCameraStopVideo() throws {
-        let request = Mavsdk_Rpc_Camera_StopVideoRequest()
+        var request = Mavsdk_Rpc_Camera_StopVideoRequest()
+        request.componentID = 37
         var success = Mavsdk_Rpc_Camera_StopVideoResponse()
         success.cameraResult.result = .success
         var rejected = Mavsdk_Rpc_Camera_StopVideoResponse()
@@ -1036,12 +1040,14 @@ final class UnaryAdapterContractTests: XCTestCase {
             let service = Mavsdk_Rpc_Camera_CameraServiceClient(
                 channel: channel, defaultCallOptions: .init(timeLimit: .timeout(.seconds(2))))
             let client = Camera(service: service, scheduler: MainScheduler.instance, eventLoopGroup: group)
-            return client.stopVideo().andThen(Single.just(true))
+            return client.stopVideo(componentID: 37).andThen(Single.just(true))
         }
     }
 
     func testCameraStartVideoStreaming() throws {
-        let request = Mavsdk_Rpc_Camera_StartVideoStreamingRequest()
+        var request = Mavsdk_Rpc_Camera_StartVideoStreamingRequest()
+        request.componentID = 37
+        request.streamID = 2
         var success = Mavsdk_Rpc_Camera_StartVideoStreamingResponse()
         success.cameraResult.result = .success
         var rejected = Mavsdk_Rpc_Camera_StartVideoStreamingResponse()
@@ -1053,12 +1059,14 @@ final class UnaryAdapterContractTests: XCTestCase {
             let service = Mavsdk_Rpc_Camera_CameraServiceClient(
                 channel: channel, defaultCallOptions: .init(timeLimit: .timeout(.seconds(2))))
             let client = Camera(service: service, scheduler: MainScheduler.instance, eventLoopGroup: group)
-            return client.startVideoStreaming().andThen(Single.just(true))
+            return client.startVideoStreaming(componentID: 37, streamID: 2).andThen(Single.just(true))
         }
     }
 
     func testCameraStopVideoStreaming() throws {
-        let request = Mavsdk_Rpc_Camera_StopVideoStreamingRequest()
+        var request = Mavsdk_Rpc_Camera_StopVideoStreamingRequest()
+        request.componentID = 37
+        request.streamID = 2
         var success = Mavsdk_Rpc_Camera_StopVideoStreamingResponse()
         success.cameraResult.result = .success
         var rejected = Mavsdk_Rpc_Camera_StopVideoStreamingResponse()
@@ -1070,7 +1078,26 @@ final class UnaryAdapterContractTests: XCTestCase {
             let service = Mavsdk_Rpc_Camera_CameraServiceClient(
                 channel: channel, defaultCallOptions: .init(timeLimit: .timeout(.seconds(2))))
             let client = Camera(service: service, scheduler: MainScheduler.instance, eventLoopGroup: group)
-            return client.stopVideoStreaming().andThen(Single.just(true))
+            return client.stopVideoStreaming(componentID: 37, streamID: 2).andThen(Single.just(true))
+        }
+    }
+
+    func testCameraFormatStorage() throws {
+        var request = Mavsdk_Rpc_Camera_FormatStorageRequest()
+        request.componentID = 37
+        request.storageID = 2
+        var success = Mavsdk_Rpc_Camera_FormatStorageResponse()
+        success.cameraResult.result = .success
+        var rejected = Mavsdk_Rpc_Camera_FormatStorageResponse()
+        rejected.cameraResult.result = .UNRECOGNIZED(23456)
+        rejected.cameraResult.resultStr = "rejected by fixture"
+        try verify(LocalCameraProvider.init, "FormatStorage", request: request,
+                   success: success, rejection: rejected, expected: true,
+                   checkError: { ($0 as? Camera.CameraError)?.description }) { channel, group in
+            let service = Mavsdk_Rpc_Camera_CameraServiceClient(
+                channel: channel, defaultCallOptions: .init(timeLimit: .timeout(.seconds(2))))
+            let client = Camera(service: service, scheduler: MainScheduler.instance, eventLoopGroup: group)
+            return client.formatStorage(componentID: 37, storageID: 2).andThen(Single.just(true))
         }
     }
 
@@ -1093,21 +1120,27 @@ final class UnaryAdapterContractTests: XCTestCase {
         }
     }
 
-    func testCameraSelectCamera() throws {
-        var request = Mavsdk_Rpc_Camera_SelectCameraRequest()
-        request.cameraID = 7
-        var success = Mavsdk_Rpc_Camera_SelectCameraResponse()
-        success.cameraResult.result = .success
-        var rejected = Mavsdk_Rpc_Camera_SelectCameraResponse()
-        rejected.cameraResult.result = .UNRECOGNIZED(23456)
-        rejected.cameraResult.resultStr = "rejected by fixture"
-        try verify(LocalCameraProvider.init, "SelectCamera", request: request,
-                   success: success, rejection: rejected, expected: true,
+    func testCameraSelectCameraRoutesToChosenComponentOnlyForConvenienceCalls() throws {
+        let setting = Camera.Setting(settingID: "fixture", settingDescription: "",
+                                     option: .init(optionID: "a", optionDescription: ""), isRange: false)
+        let request = Mavsdk_Rpc_Camera_GetSettingRequest.with {
+            $0.componentID = 101
+            $0.setting = setting.rpcSetting
+        }
+        let reply = Mavsdk_Rpc_Camera_GetSettingResponse.with {
+            $0.cameraResult.result = .success
+            $0.setting.settingID = "selected-camera"
+        }
+        let rejected = Mavsdk_Rpc_Camera_GetSettingResponse.with {
+            $0.cameraResult.result = .denied
+            $0.cameraResult.resultStr = "rejected by fixture"
+        }
+        try verify(LocalCameraProvider.init, "GetSetting", request: request,
+                   success: reply, rejection: rejected, expected: "selected-camera",
                    checkError: { ($0 as? Camera.CameraError)?.description }) { channel, group in
-            let service = Mavsdk_Rpc_Camera_CameraServiceClient(
-                channel: channel, defaultCallOptions: .init(timeLimit: .timeout(.seconds(2))))
+            let service = Mavsdk_Rpc_Camera_CameraServiceClient(channel: channel)
             let client = Camera(service: service, scheduler: MainScheduler.instance, eventLoopGroup: group)
-            return client.selectCamera(cameraID: 7).andThen(Single.just(true))
+            return client.selectCamera(cameraID: 1).andThen(client.getSetting(setting: setting)).map(\.settingID)
         }
     }
 

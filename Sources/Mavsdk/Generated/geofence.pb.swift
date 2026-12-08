@@ -99,16 +99,24 @@ extension Mavsdk_Rpc_Geofence_Polygon.FenceType: CaseIterable {
 
 #endif  // swift(>=4.2)
 
-struct Mavsdk_Rpc_Geofence_UploadGeofenceRequest {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  /// Polygon(s) representing the geofence(s)
-  var polygons: [Mavsdk_Rpc_Geofence_Polygon] = []
-
+struct Mavsdk_Rpc_Geofence_Circle {
+  var point: Mavsdk_Rpc_Geofence_Point? = nil
+  var radius: Float = 0
+  var fenceType: Mavsdk_Rpc_Geofence_Polygon.FenceType = .inclusion
   var unknownFields = SwiftProtobuf.UnknownStorage()
+  init() {}
+}
 
+struct Mavsdk_Rpc_Geofence_GeofenceData {
+  var polygons: [Mavsdk_Rpc_Geofence_Polygon] = []
+  var circles: [Mavsdk_Rpc_Geofence_Circle] = []
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+  init() {}
+}
+
+struct Mavsdk_Rpc_Geofence_UploadGeofenceRequest {
+  var geofenceData: Mavsdk_Rpc_Geofence_GeofenceData? = nil
+  var unknownFields = SwiftProtobuf.UnknownStorage()
   init() {}
 }
 
@@ -361,35 +369,88 @@ extension Mavsdk_Rpc_Geofence_Polygon.FenceType: SwiftProtobuf._ProtoNameProvidi
   ]
 }
 
-extension Mavsdk_Rpc_Geofence_UploadGeofenceRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = _protobuf_package + ".UploadGeofenceRequest"
+extension Mavsdk_Rpc_Geofence_Circle: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".Circle"
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
-    1: .same(proto: "polygons"),
+    1: .same(proto: "point"),
+    2: .same(proto: "radius"),
+    3: .standard(proto: "fence_type"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.polygons) }()
+      case 1: try decoder.decodeSingularMessageField(value: &self.point)
+      case 2: try decoder.decodeSingularFloatField(value: &self.radius)
+      case 3: try decoder.decodeSingularEnumField(value: &self.fenceType)
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.polygons.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.polygons, fieldNumber: 1)
-    }
+    if let point = self.point { try visitor.visitSingularMessageField(value: point, fieldNumber: 1) }
+    if self.radius != 0 { try visitor.visitSingularFloatField(value: self.radius, fieldNumber: 2) }
+    if self.fenceType != .inclusion { try visitor.visitSingularEnumField(value: self.fenceType, fieldNumber: 3) }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: Mavsdk_Rpc_Geofence_UploadGeofenceRequest, rhs: Mavsdk_Rpc_Geofence_UploadGeofenceRequest) -> Bool {
-    if lhs.polygons != rhs.polygons {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
+  static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.point == rhs.point && lhs.radius == rhs.radius &&
+      lhs.fenceType == rhs.fenceType && lhs.unknownFields == rhs.unknownFields
+  }
+}
+
+extension Mavsdk_Rpc_Geofence_GeofenceData: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".GeofenceData"
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .same(proto: "polygons"),
+    2: .same(proto: "circles"),
+  ]
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      switch fieldNumber {
+      case 1: try decoder.decodeRepeatedMessageField(value: &self.polygons)
+      case 2: try decoder.decodeRepeatedMessageField(value: &self.circles)
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.polygons.isEmpty { try visitor.visitRepeatedMessageField(value: self.polygons, fieldNumber: 1) }
+    if !self.circles.isEmpty { try visitor.visitRepeatedMessageField(value: self.circles, fieldNumber: 2) }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.polygons == rhs.polygons && lhs.circles == rhs.circles && lhs.unknownFields == rhs.unknownFields
+  }
+}
+
+extension Mavsdk_Rpc_Geofence_UploadGeofenceRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".UploadGeofenceRequest"
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .standard(proto: "geofence_data"),
+  ]
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      switch fieldNumber {
+      case 1: try decoder.decodeSingularMessageField(value: &self.geofenceData)
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if let data = self.geofenceData { try visitor.visitSingularMessageField(value: data, fieldNumber: 1) }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.geofenceData == rhs.geofenceData && lhs.unknownFields == rhs.unknownFields
   }
 }
 

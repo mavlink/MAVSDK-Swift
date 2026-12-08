@@ -1489,19 +1489,19 @@ final class ObservationSchemaContractTests: XCTestCase {
                         project: TelemetryServer.PositionVelocityNed.translateFromRpc, encode: { $0.rpcPositionVelocityNed })
     }
     func testTelemetryServerGroundTruth() throws {
-        try verify(Mavsdk_Rpc_TelemetryServer_GroundTruth.self, "legacy", wire: "CQAAAAAAAPQ/EQAAAAAAAAJAHQAAUEA=", json: #"{"absoluteAltitudeM": 3.25, "latitudeDeg": 1.25, "longitudeDeg": 2.25}"#,
-                   omissions: ["EQAAAAAAAAJAHQAAUEA=", "CQAAAAAAAPQ/HQAAUEA=", "CQAAAAAAAPQ/EQAAAAAAAAJA"])
+        try verify(Mavsdk_Rpc_TelemetryServer_GroundTruth.self, "v4", wire: "CQAAAAAAAPQ/EQAAAAAAAAJAHQAAUEAghICAgICAgCA=", json: #"{"absoluteAltitudeM": 3.25, "latitudeDeg": 1.25, "longitudeDeg": 2.25, "timestampUs": "18014398509481988"}"#,
+                   omissions: ["EQAAAAAAAAJAHQAAUEAghICAgICAgCA=", "CQAAAAAAAPQ/HQAAUEAghICAgICAgCA=", "CQAAAAAAAPQ/EQAAAAAAAAJAIISAgICAgIAg", "CQAAAAAAAPQ/EQAAAAAAAAJAHQAAUEA="])
     }
     func testModelTelemetryServerGroundTruth() throws {
-        try verifyModel(Mavsdk_Rpc_TelemetryServer_GroundTruth.self, wire: "CQAAAAAAAPQ/EQAAAAAAAAJAHQAAUEA=", omissions: ["EQAAAAAAAAJAHQAAUEA=", "CQAAAAAAAPQ/HQAAUEA=", "CQAAAAAAAPQ/EQAAAAAAAAJA"],
+        try verifyModel(Mavsdk_Rpc_TelemetryServer_GroundTruth.self, wire: "CQAAAAAAAPQ/EQAAAAAAAAJAHQAAUEAghICAgICAgCA=", omissions: ["EQAAAAAAAAJAHQAAUEAghICAgICAgCA=", "CQAAAAAAAPQ/HQAAUEAghICAgICAgCA=", "CQAAAAAAAPQ/EQAAAAAAAAJAIISAgICAgIAg", "CQAAAAAAAPQ/EQAAAAAAAAJAHQAAUEA="],
                         project: TelemetryServer.GroundTruth.translateFromRpc, encode: { $0.rpcGroundTruth })
     }
     func testTelemetryServerFixedwingMetrics() throws {
-        try verify(Mavsdk_Rpc_TelemetryServer_FixedwingMetrics.self, "legacy", wire: "DQAAoD8VAAAQQB0AAFBA", json: #"{"airspeedMS": 1.25, "climbRateMS": 3.25, "throttlePercentage": 2.25}"#,
-                   omissions: ["FQAAEEAdAABQQA==", "DQAAoD8dAABQQA==", "DQAAoD8VAAAQQA=="])
+        try verify(Mavsdk_Rpc_TelemetryServer_FixedwingMetrics.self, "v4", wire: "DQAAoD8VAAAQQB0AAFBAJQAAiEAtAACoQDUAAMhA", json: #"{"absoluteAltitudeM": 6.25, "airspeedMS": 1.25, "climbRateMS": 3.25, "groundspeedMS": 4.25, "headingDeg": 5.25, "throttlePercentage": 2.25}"#,
+                   omissions: ["FQAAEEAdAABQQCUAAIhALQAAqEA1AADIQA==", "DQAAoD8dAABQQCUAAIhALQAAqEA1AADIQA==", "DQAAoD8VAAAQQCUAAIhALQAAqEA1AADIQA==", "DQAAoD8VAAAQQB0AAFBALQAAqEA1AADIQA==", "DQAAoD8VAAAQQB0AAFBAJQAAiEA1AADIQA==", "DQAAoD8VAAAQQB0AAFBAJQAAiEAtAACoQA=="])
     }
     func testModelTelemetryServerFixedwingMetrics() throws {
-        try verifyModel(Mavsdk_Rpc_TelemetryServer_FixedwingMetrics.self, wire: "DQAAoD8VAAAQQB0AAFBA", omissions: ["FQAAEEAdAABQQA==", "DQAAoD8dAABQQA==", "DQAAoD8VAAAQQA=="],
+        try verifyModel(Mavsdk_Rpc_TelemetryServer_FixedwingMetrics.self, wire: "DQAAoD8VAAAQQB0AAFBAJQAAiEAtAACoQDUAAMhA", omissions: ["FQAAEEAdAABQQCUAAIhALQAAqEA1AADIQA==", "DQAAoD8dAABQQCUAAIhALQAAqEA1AADIQA==", "DQAAoD8VAAAQQCUAAIhALQAAqEA1AADIQA==", "DQAAoD8VAAAQQB0AAFBALQAAqEA1AADIQA==", "DQAAoD8VAAAQQB0AAFBAJQAAiEA1AADIQA==", "DQAAoD8VAAAQQB0AAFBAJQAAiEAtAACoQA=="],
                         project: TelemetryServer.FixedwingMetrics.translateFromRpc, encode: { $0.rpcFixedwingMetrics })
     }
     func testTelemetryServerAccelerationFrd() throws {
@@ -1565,8 +1565,8 @@ final class ObservationSchemaContractTests: XCTestCase {
                    omissions: [""])
     }
     func testCameraTakePhotoRequest() throws {
-        try verify(Mavsdk_Rpc_Camera_TakePhotoRequest.self, "legacy", wire: "", json: #"{}"#,
-                   omissions: [])
+        try verify(Mavsdk_Rpc_Camera_TakePhotoRequest.self, "v4", wire: "CCU=", json: #"{"componentId": 37}"#,
+                   omissions: [""])
     }
     func testCameraTakePhotoResponse() throws {
         try verify(Mavsdk_Rpc_Camera_TakePhotoResponse.self, "v4", wire: "ChAIAxIMZml4dHVyZS0zLcOp", json: #"{"cameraResult": {"result": "RESULT_BUSY", "resultStr": "fixture-3-é"}}"#,
@@ -1581,40 +1581,40 @@ final class ObservationSchemaContractTests: XCTestCase {
                    omissions: [""])
     }
     func testCameraStopPhotoIntervalRequest() throws {
-        try verify(Mavsdk_Rpc_Camera_StopPhotoIntervalRequest.self, "legacy", wire: "", json: #"{}"#,
-                   omissions: [])
+        try verify(Mavsdk_Rpc_Camera_StopPhotoIntervalRequest.self, "v4", wire: "CCU=", json: #"{"componentId": 37}"#,
+                   omissions: [""])
     }
     func testCameraStopPhotoIntervalResponse() throws {
         try verify(Mavsdk_Rpc_Camera_StopPhotoIntervalResponse.self, "v4", wire: "ChAIAxIMZml4dHVyZS0zLcOp", json: #"{"cameraResult": {"result": "RESULT_BUSY", "resultStr": "fixture-3-é"}}"#,
                    omissions: [""])
     }
     func testCameraStartVideoRequest() throws {
-        try verify(Mavsdk_Rpc_Camera_StartVideoRequest.self, "legacy", wire: "", json: #"{}"#,
-                   omissions: [])
+        try verify(Mavsdk_Rpc_Camera_StartVideoRequest.self, "v4", wire: "CCU=", json: #"{"componentId": 37}"#,
+                   omissions: [""])
     }
     func testCameraStartVideoResponse() throws {
         try verify(Mavsdk_Rpc_Camera_StartVideoResponse.self, "v4", wire: "ChAIAxIMZml4dHVyZS0zLcOp", json: #"{"cameraResult": {"result": "RESULT_BUSY", "resultStr": "fixture-3-é"}}"#,
                    omissions: [""])
     }
     func testCameraStopVideoRequest() throws {
-        try verify(Mavsdk_Rpc_Camera_StopVideoRequest.self, "legacy", wire: "", json: #"{}"#,
-                   omissions: [])
+        try verify(Mavsdk_Rpc_Camera_StopVideoRequest.self, "v4", wire: "CCU=", json: #"{"componentId": 37}"#,
+                   omissions: [""])
     }
     func testCameraStopVideoResponse() throws {
         try verify(Mavsdk_Rpc_Camera_StopVideoResponse.self, "v4", wire: "ChAIAxIMZml4dHVyZS0zLcOp", json: #"{"cameraResult": {"result": "RESULT_BUSY", "resultStr": "fixture-3-é"}}"#,
                    omissions: [""])
     }
     func testCameraStartVideoStreamingRequest() throws {
-        try verify(Mavsdk_Rpc_Camera_StartVideoStreamingRequest.self, "legacy", wire: "", json: #"{}"#,
-                   omissions: [])
+        try verify(Mavsdk_Rpc_Camera_StartVideoStreamingRequest.self, "v4", wire: "CCUQAg==", json: #"{"componentId": 37, "streamId": 2}"#,
+                   omissions: ["EAI=", "CCU="])
     }
     func testCameraStartVideoStreamingResponse() throws {
         try verify(Mavsdk_Rpc_Camera_StartVideoStreamingResponse.self, "v4", wire: "ChAIAxIMZml4dHVyZS0zLcOp", json: #"{"cameraResult": {"result": "RESULT_BUSY", "resultStr": "fixture-3-é"}}"#,
                    omissions: [""])
     }
     func testCameraStopVideoStreamingRequest() throws {
-        try verify(Mavsdk_Rpc_Camera_StopVideoStreamingRequest.self, "legacy", wire: "", json: #"{}"#,
-                   omissions: [])
+        try verify(Mavsdk_Rpc_Camera_StopVideoStreamingRequest.self, "v4", wire: "CCUQAg==", json: #"{"componentId": 37, "streamId": 2}"#,
+                   omissions: ["EAI=", "CCU="])
     }
     func testCameraStopVideoStreamingResponse() throws {
         try verify(Mavsdk_Rpc_Camera_StopVideoStreamingResponse.self, "v4", wire: "ChAIAxIMZml4dHVyZS0zLcOp", json: #"{"cameraResult": {"result": "RESULT_BUSY", "resultStr": "fixture-3-é"}}"#,
@@ -1713,8 +1713,8 @@ final class ObservationSchemaContractTests: XCTestCase {
                    omissions: ["EjwKDGZpeHR1cmUtMy3DqRIMZml4dHVyZS00LcOpGhwKDGZpeHR1cmUtNi3DqRIMZml4dHVyZS03LcOpIAE=", "ChAIAxIMZml4dHVyZS0zLcOp"])
     }
     func testCameraFormatStorageRequest() throws {
-        try verify(Mavsdk_Rpc_Camera_FormatStorageRequest.self, "legacy", wire: "", json: #"{}"#,
-                   omissions: [])
+        try verify(Mavsdk_Rpc_Camera_FormatStorageRequest.self, "v4", wire: "CCUQAg==", json: #"{"componentId": 37, "storageId": 2}"#,
+                   omissions: ["EAI=", "CCU="])
     }
     func testCameraFormatStorageResponse() throws {
         try verify(Mavsdk_Rpc_Camera_FormatStorageResponse.self, "v4", wire: "ChAIAxIMZml4dHVyZS0zLcOp", json: #"{"cameraResult": {"result": "RESULT_BUSY", "resultStr": "fixture-3-é"}}"#,
@@ -2304,19 +2304,19 @@ final class ObservationSchemaContractTests: XCTestCase {
                    omissions: [""])
     }
     func testGimbalSubscribeControlRequest() throws {
-        try verify(Mavsdk_Rpc_Gimbal_SubscribeControlRequest.self, "legacy", wire: "", json: #"{}"#,
+        try verify(Mavsdk_Rpc_Gimbal_SubscribeControlRequest.self, "v4", wire: "", json: #"{}"#,
                    omissions: [])
     }
     func testGimbalControlResponse() throws {
-        try verify(Mavsdk_Rpc_Gimbal_ControlResponse.self, "legacy", wire: "Ci4IARD9//////////8BGPz//////////wEg+///////////ASj6//////////8B", json: #"{"controlStatus": {"compidPrimaryControl": -4, "compidSecondaryControl": -6, "controlMode": "CONTROL_MODE_PRIMARY", "sysidPrimaryControl": -3, "sysidSecondaryControl": -5}}"#,
+        try verify(Mavsdk_Rpc_Gimbal_ControlResponse.self, "v4", wire: "CjkI/v//////////ARACGPz//////////wEg+///////////ASj6//////////8BMPn//////////wE=", json: #"{"controlStatus": {"compidPrimaryControl": -5, "compidSecondaryControl": -7, "controlMode": "CONTROL_MODE_SECONDARY", "gimbalId": -2, "sysidPrimaryControl": -4, "sysidSecondaryControl": -6}}"#,
                    omissions: [""])
     }
     func testGimbalControlStatus() throws {
-        try verify(Mavsdk_Rpc_Gimbal_ControlStatus.self, "legacy", wire: "CAIQ/v//////////ARj9//////////8BIPz//////////wEo+///////////AQ==", json: #"{"compidPrimaryControl": -3, "compidSecondaryControl": -5, "controlMode": "CONTROL_MODE_SECONDARY", "sysidPrimaryControl": -2, "sysidSecondaryControl": -4}"#,
-                   omissions: ["EP7//////////wEY/f//////////ASD8//////////8BKPv//////////wE=", "CAIY/f//////////ASD8//////////8BKPv//////////wE=", "CAIQ/v//////////ASD8//////////8BKPv//////////wE=", "CAIQ/v//////////ARj9//////////8BKPv//////////wE=", "CAIQ/v//////////ARj9//////////8BIPz//////////wE="])
+        try verify(Mavsdk_Rpc_Gimbal_ControlStatus.self, "v4", wire: "CP///////////wEQARj9//////////8BIPz//////////wEo+///////////ATD6//////////8B", json: #"{"compidPrimaryControl": -4, "compidSecondaryControl": -6, "controlMode": "CONTROL_MODE_PRIMARY", "gimbalId": -1, "sysidPrimaryControl": -3, "sysidSecondaryControl": -5}"#,
+                   omissions: ["EAEY/f//////////ASD8//////////8BKPv//////////wEw+v//////////AQ==", "CP///////////wEY/f//////////ASD8//////////8BKPv//////////wEw+v//////////AQ==", "CP///////////wEQASD8//////////8BKPv//////////wEw+v//////////AQ==", "CP///////////wEQARj9//////////8BKPv//////////wEw+v//////////AQ==", "CP///////////wEQARj9//////////8BIPz//////////wEw+v//////////AQ==", "CP///////////wEQARj9//////////8BIPz//////////wEo+///////////AQ=="])
     }
     func testModelGimbalControlStatus() throws {
-        try verifyModel(Mavsdk_Rpc_Gimbal_ControlStatus.self, wire: "CAIQ/v//////////ARj9//////////8BIPz//////////wEo+///////////AQ==", omissions: ["EP7//////////wEY/f//////////ASD8//////////8BKPv//////////wE=", "CAIY/f//////////ASD8//////////8BKPv//////////wE=", "CAIQ/v//////////ASD8//////////8BKPv//////////wE=", "CAIQ/v//////////ARj9//////////8BKPv//////////wE=", "CAIQ/v//////////ARj9//////////8BIPz//////////wE="],
+        try verifyModel(Mavsdk_Rpc_Gimbal_ControlStatus.self, wire: "CP///////////wEQARj9//////////8BIPz//////////wEo+///////////ATD6//////////8B", omissions: ["EAEY/f//////////ASD8//////////8BKPv//////////wEw+v//////////AQ==", "CP///////////wEY/f//////////ASD8//////////8BKPv//////////wEw+v//////////AQ==", "CP///////////wEQASD8//////////8BKPv//////////wEw+v//////////AQ==", "CP///////////wEQARj9//////////8BKPv//////////wEw+v//////////AQ==", "CP///////////wEQARj9//////////8BIPz//////////wEw+v//////////AQ==", "CP///////////wEQARj9//////////8BIPz//////////wEo+///////////AQ=="],
                         project: Gimbal.ControlStatus.translateFromRpc, encode: { $0.rpcControlStatus })
     }
     func testGimbalGimbalResult() throws {

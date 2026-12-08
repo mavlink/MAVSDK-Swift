@@ -129,6 +129,7 @@ public class Gimbal {
      Control status
      */
     public struct ControlStatus: Equatable {
+        public let gimbalID: Int32
         public let controlMode: ControlMode
         public let sysidPrimaryControl: Int32
         public let compidPrimaryControl: Int32
@@ -156,6 +157,13 @@ public class Gimbal {
          
          */
         public init(controlMode: ControlMode, sysidPrimaryControl: Int32, compidPrimaryControl: Int32, sysidSecondaryControl: Int32, compidSecondaryControl: Int32) {
+            self.init(gimbalID: 0, controlMode: controlMode, sysidPrimaryControl: sysidPrimaryControl,
+                      compidPrimaryControl: compidPrimaryControl, sysidSecondaryControl: sysidSecondaryControl,
+                      compidSecondaryControl: compidSecondaryControl)
+        }
+
+        public init(gimbalID: Int32, controlMode: ControlMode, sysidPrimaryControl: Int32, compidPrimaryControl: Int32, sysidSecondaryControl: Int32, compidSecondaryControl: Int32) {
+            self.gimbalID = gimbalID
             self.controlMode = controlMode
             self.sysidPrimaryControl = sysidPrimaryControl
             self.compidPrimaryControl = compidPrimaryControl
@@ -165,6 +173,7 @@ public class Gimbal {
 
         internal var rpcControlStatus: Mavsdk_Rpc_Gimbal_ControlStatus {
             var rpcControlStatus = Mavsdk_Rpc_Gimbal_ControlStatus()
+            rpcControlStatus.gimbalID = gimbalID
             
                 
             rpcControlStatus.controlMode = controlMode.rpcControlMode
@@ -195,11 +204,11 @@ public class Gimbal {
         }
 
         internal static func translateFromRpc(_ rpcControlStatus: Mavsdk_Rpc_Gimbal_ControlStatus) -> ControlStatus {
-            return ControlStatus(controlMode: ControlMode.translateFromRpc(rpcControlStatus.controlMode), sysidPrimaryControl: rpcControlStatus.sysidPrimaryControl, compidPrimaryControl: rpcControlStatus.compidPrimaryControl, sysidSecondaryControl: rpcControlStatus.sysidSecondaryControl, compidSecondaryControl: rpcControlStatus.compidSecondaryControl)
+            return ControlStatus(gimbalID: rpcControlStatus.gimbalID, controlMode: ControlMode.translateFromRpc(rpcControlStatus.controlMode), sysidPrimaryControl: rpcControlStatus.sysidPrimaryControl, compidPrimaryControl: rpcControlStatus.compidPrimaryControl, sysidSecondaryControl: rpcControlStatus.sysidSecondaryControl, compidSecondaryControl: rpcControlStatus.compidSecondaryControl)
         }
 
         public static func == (lhs: ControlStatus, rhs: ControlStatus) -> Bool {
-            return lhs.controlMode == rhs.controlMode
+            return lhs.gimbalID == rhs.gimbalID && lhs.controlMode == rhs.controlMode
                 && lhs.sysidPrimaryControl == rhs.sysidPrimaryControl
                 && lhs.compidPrimaryControl == rhs.compidPrimaryControl
                 && lhs.sysidSecondaryControl == rhs.sysidSecondaryControl
@@ -588,32 +597,24 @@ public class Gimbal {
 
 
     private func createControlObservable() -> Observable<ControlStatus> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Gimbal_SubscribeControlRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeControl(request, handler: { (response) in
-
-                
-                     
-                let control = ControlStatus.translateFromRpc(response.controlStatus)
-                
-
-                
-                observer.onNext(control)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
+        Observable.create { [service] observer in
+            let call = service.subscribeControl(.init()) { reply in
+                guard reply.hasControlStatus else {
+                    observer.onError(RuntimeGimbalError("Missing gimbal control status."))
+                    return
+                }
+                observer.onNext(ControlStatus.translateFromRpc(reply.controlStatus))
             }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeGimbalError else { throw $0 }
+            call.status.whenComplete { result in
+                switch result {
+                case .failure(let error): observer.onError(error)
+                case .success(let status):
+                    if status.code == .ok { observer.onCompleted() }
+                    else { observer.onError(status) }
+                }
             }
+            return Disposables.create { call.cancel(promise: nil) }
         }
-        .share(replay: 1)
+        .share(replay: 1, scope: .whileConnected)
     }
 }

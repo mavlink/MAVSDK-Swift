@@ -236,7 +236,7 @@ extension Mavsdk_Rpc_Gimbal_GimbalServiceClientProtocol {
     handler: @escaping (Mavsdk_Rpc_Gimbal_ControlResponse) -> Void
   ) -> ServerStreamingCall<Mavsdk_Rpc_Gimbal_SubscribeControlRequest, Mavsdk_Rpc_Gimbal_ControlResponse> {
     return self.makeServerStreamingCall(
-      path: "/mavsdk.rpc.gimbal.GimbalService/SubscribeControl",
+      path: "/mavsdk.rpc.gimbal.GimbalService/SubscribeControlStatus",
       request: request,
       callOptions: callOptions ?? self.defaultCallOptions,
       interceptors: self.interceptors?.makeSubscribeControlInterceptors() ?? [],
@@ -424,7 +424,7 @@ extension Mavsdk_Rpc_Gimbal_GimbalServiceProvider {
         userFunction: self.releaseControl(request:context:)
       )
 
-    case "SubscribeControl":
+    case "SubscribeControlStatus":
       return ServerStreamingServerHandler(
         context: context,
         requestDeserializer: ProtobufDeserializer<Mavsdk_Rpc_Gimbal_SubscribeControlRequest>(),

@@ -148,6 +148,8 @@ struct Mavsdk_Rpc_Camera_PrepareResponse {
 }
 
 struct Mavsdk_Rpc_Camera_TakePhotoRequest {
+  var componentID: Int32 = 0
+
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -216,6 +218,8 @@ struct Mavsdk_Rpc_Camera_StartPhotoIntervalResponse {
 }
 
 struct Mavsdk_Rpc_Camera_StopPhotoIntervalRequest {
+  var componentID: Int32 = 0
+
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -247,6 +251,8 @@ struct Mavsdk_Rpc_Camera_StopPhotoIntervalResponse {
 }
 
 struct Mavsdk_Rpc_Camera_StartVideoRequest {
+  var componentID: Int32 = 0
+
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -278,6 +284,8 @@ struct Mavsdk_Rpc_Camera_StartVideoResponse {
 }
 
 struct Mavsdk_Rpc_Camera_StopVideoRequest {
+  var componentID: Int32 = 0
+
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -309,6 +317,9 @@ struct Mavsdk_Rpc_Camera_StopVideoResponse {
 }
 
 struct Mavsdk_Rpc_Camera_StartVideoStreamingRequest {
+  var componentID: Int32 = 0
+  var streamID: Int32 = 0
+
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -340,6 +351,9 @@ struct Mavsdk_Rpc_Camera_StartVideoStreamingResponse {
 }
 
 struct Mavsdk_Rpc_Camera_StopVideoStreamingRequest {
+  var componentID: Int32 = 0
+  var streamID: Int32 = 0
+
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -800,6 +814,9 @@ struct Mavsdk_Rpc_Camera_GetSettingResponse {
 }
 
 struct Mavsdk_Rpc_Camera_FormatStorageRequest {
+  var componentID: Int32 = 0
+  var storageID: Int32 = 0
+
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -1681,18 +1698,26 @@ extension Mavsdk_Rpc_Camera_PrepareResponse: SwiftProtobuf.Message, SwiftProtobu
 
 extension Mavsdk_Rpc_Camera_TakePhotoRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".TakePhotoRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .standard(proto: "component_id"),
+  ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let _ = try decoder.nextFieldNumber() {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      switch fieldNumber {
+      case 1: try decoder.decodeSingularInt32Field(value: &self.componentID)
+      default: break
+      }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.componentID != 0 { try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1) }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_TakePhotoRequest, rhs: Mavsdk_Rpc_Camera_TakePhotoRequest) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1810,18 +1835,26 @@ extension Mavsdk_Rpc_Camera_StartPhotoIntervalResponse: SwiftProtobuf.Message, S
 
 extension Mavsdk_Rpc_Camera_StopPhotoIntervalRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".StopPhotoIntervalRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .standard(proto: "component_id"),
+  ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let _ = try decoder.nextFieldNumber() {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      switch fieldNumber {
+      case 1: try decoder.decodeSingularInt32Field(value: &self.componentID)
+      default: break
+      }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.componentID != 0 { try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1) }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_StopPhotoIntervalRequest, rhs: Mavsdk_Rpc_Camera_StopPhotoIntervalRequest) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1865,18 +1898,26 @@ extension Mavsdk_Rpc_Camera_StopPhotoIntervalResponse: SwiftProtobuf.Message, Sw
 
 extension Mavsdk_Rpc_Camera_StartVideoRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".StartVideoRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .standard(proto: "component_id"),
+  ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let _ = try decoder.nextFieldNumber() {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      switch fieldNumber {
+      case 1: try decoder.decodeSingularInt32Field(value: &self.componentID)
+      default: break
+      }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.componentID != 0 { try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1) }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_StartVideoRequest, rhs: Mavsdk_Rpc_Camera_StartVideoRequest) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1920,18 +1961,26 @@ extension Mavsdk_Rpc_Camera_StartVideoResponse: SwiftProtobuf.Message, SwiftProt
 
 extension Mavsdk_Rpc_Camera_StopVideoRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".StopVideoRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .standard(proto: "component_id"),
+  ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let _ = try decoder.nextFieldNumber() {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      switch fieldNumber {
+      case 1: try decoder.decodeSingularInt32Field(value: &self.componentID)
+      default: break
+      }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.componentID != 0 { try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1) }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_StopVideoRequest, rhs: Mavsdk_Rpc_Camera_StopVideoRequest) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1975,18 +2024,30 @@ extension Mavsdk_Rpc_Camera_StopVideoResponse: SwiftProtobuf.Message, SwiftProto
 
 extension Mavsdk_Rpc_Camera_StartVideoStreamingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".StartVideoStreamingRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .standard(proto: "component_id"),
+    2: .standard(proto: "stream_id"),
+  ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let _ = try decoder.nextFieldNumber() {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      switch fieldNumber {
+      case 1: try decoder.decodeSingularInt32Field(value: &self.componentID)
+      case 2: try decoder.decodeSingularInt32Field(value: &self.streamID)
+      default: break
+      }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.componentID != 0 { try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1) }
+    if self.streamID != 0 { try visitor.visitSingularInt32Field(value: self.streamID, fieldNumber: 2) }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_StartVideoStreamingRequest, rhs: Mavsdk_Rpc_Camera_StartVideoStreamingRequest) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
+    if lhs.streamID != rhs.streamID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2030,18 +2091,30 @@ extension Mavsdk_Rpc_Camera_StartVideoStreamingResponse: SwiftProtobuf.Message, 
 
 extension Mavsdk_Rpc_Camera_StopVideoStreamingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".StopVideoStreamingRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .standard(proto: "component_id"),
+    2: .standard(proto: "stream_id"),
+  ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let _ = try decoder.nextFieldNumber() {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      switch fieldNumber {
+      case 1: try decoder.decodeSingularInt32Field(value: &self.componentID)
+      case 2: try decoder.decodeSingularInt32Field(value: &self.streamID)
+      default: break
+      }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.componentID != 0 { try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1) }
+    if self.streamID != 0 { try visitor.visitSingularInt32Field(value: self.streamID, fieldNumber: 2) }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_StopVideoStreamingRequest, rhs: Mavsdk_Rpc_Camera_StopVideoStreamingRequest) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
+    if lhs.streamID != rhs.streamID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2828,18 +2901,30 @@ extension Mavsdk_Rpc_Camera_GetSettingResponse: SwiftProtobuf.Message, SwiftProt
 
 extension Mavsdk_Rpc_Camera_FormatStorageRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".FormatStorageRequest"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .standard(proto: "component_id"),
+    2: .standard(proto: "storage_id"),
+  ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let _ = try decoder.nextFieldNumber() {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      switch fieldNumber {
+      case 1: try decoder.decodeSingularInt32Field(value: &self.componentID)
+      case 2: try decoder.decodeSingularInt32Field(value: &self.storageID)
+      default: break
+      }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.componentID != 0 { try visitor.visitSingularInt32Field(value: self.componentID, fieldNumber: 1) }
+    if self.storageID != 0 { try visitor.visitSingularInt32Field(value: self.storageID, fieldNumber: 2) }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Camera_FormatStorageRequest, rhs: Mavsdk_Rpc_Camera_FormatStorageRequest) -> Bool {
+    if lhs.componentID != rhs.componentID {return false}
+    if lhs.storageID != rhs.storageID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

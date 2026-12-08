@@ -598,13 +598,14 @@ final class ObserverAdapterContractTests: XCTestCase {
         let request = Mavsdk_Rpc_Gimbal_SubscribeControlRequest()
         var reading = Mavsdk_Rpc_Gimbal_ControlResponse()
         reading.controlStatus.controlMode = .secondary
+        reading.controlStatus.gimbalID = 42
         try verify(LocalGimbalObserver.init, "subscribeControl", request: request,
                    replies: [reading], expected: [true]) { channel, group, limit in
             let service = Mavsdk_Rpc_Gimbal_GimbalServiceClient(channel: channel,
                 defaultCallOptions: .init(timeLimit: .timeout(.seconds(2))))
             let adapter = Gimbal(service: service, scheduler: MainScheduler.instance, eventLoopGroup: group)
             return try withExtendedLifetime(adapter) {
-                let stream = adapter.control.map { $0.controlMode == .secondary }
+                let stream = adapter.control.map { $0.controlMode == .secondary && $0.gimbalID == 42 }
                 return try (limit.map {stream.take($0)} ?? stream).toBlocking(timeout: 3).toArray()
             }
         }

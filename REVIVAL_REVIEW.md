@@ -10,3 +10,23 @@ This branch is for source review. It does not assert full MAVSDK compatibility o
 - Camera component-addressed GetSetting, SetSetting, SetMode, and StartPhotoInterval use the v4 field layout. Existing convenience overloads use the standard primary-camera component ID (100); use the explicit overload for another camera. These calls have offline wire and loopback gRPC tests, not physical camera tests.
 
 - Legacy `setRateAttitude` now calls the v4 quaternion rate RPC (same MAVLink stream as in v1.4.17); Euler has its own separate v4 overload. Removed camera-attitude and maximum-speed routes are not replaced by aircraft-attitude or current-speed substitutes.
+
+- Capture, recording, streaming, and storage requests now include v4 camera component identifiers; operations needing stream or storage IDs also have explicit overloads. Legacy convenience calls still target the standard primary camera. Validation used a loopback test double only; no capture, recording, or storage modification was sent to hardware.
+- Geofence uploads now use the nested v4 `GeofenceData` envelope and preserve inclusion/exclusion types for polygons and circles. An empty upload cannot impersonate a clear operation. The boundary encoding was tested entirely offline and against a loopback fixture.
+- Gimbal status uses the native `SubscribeControlStatus` stream and retains the source gimbal ID. This is observation only, not verification of gimbal control.
+- Timestamp and supplemental fixed-wing telemetry-server fields use the native v4 wire schema. Absent fields retain ordinary protobuf defaults; explicit NaN remains distinct.
+
+## Remaining compatibility gates
+
+The still-referenced legacy paths with no corresponding endpoint in the official v4.4 Apple binary are grouped below. Absence is an endpoint comparison, not a hardware diagnosis. Do not replace a removed call with a similarly named operation with different semantics.
+
+| Legacy APIs | Migration or release restriction to resolve |
+| --- | --- |
+| Action maximum-speed getter and setter | The native current-speed setter is not a maximum-speed setting and is not a substitute. |
+| Camera prepare | v4 discovers cameras and addresses operations by component ID. Legacy indexes 0–5 select a component for this Swift client's convenience commands, not global server state. Legacy prepare still requires an older server; use camera inventory for v4 discovery. |
+| Client and server ComponentInformation float-parameter paths | Confirm which discovery/metadata and parameter APIs cover the intended behavior before migration. |
+| FTP own component ID, reset, and root-directory setters | Require explicit migration or deprecation instead of a silent no-op. |
+| Gimbal mode, pitch/yaw, and pitch/yaw rate | Version 4 uses separately addressed gimbals and changed command semantics. Not verified by the status-stream migration. |
+| Telemetry camera attitude rate and camera quaternion/Euler streams | Do not substitute aircraft attitude for camera orientation. |
+
+A full release sign-off also requires addressing applicable payload mismatches, deciding the supported legacy API surface, and validating the final candidate rather than treating test coverage as proof of upstream parity.
