@@ -52,6 +52,8 @@ struct Mavsdk_Rpc_Ftp_ResetResponse {
 }
 
 struct Mavsdk_Rpc_Ftp_SubscribeDownloadRequest {
+  var useBurst: Bool = false
+
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -705,6 +707,7 @@ extension Mavsdk_Rpc_Ftp_SubscribeDownloadRequest: SwiftProtobuf.Message, SwiftP
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
     1: .standard(proto: "remote_file_path"),
     2: .standard(proto: "local_dir"),
+    3: .standard(proto: "use_burst"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -715,6 +718,7 @@ extension Mavsdk_Rpc_Ftp_SubscribeDownloadRequest: SwiftProtobuf.Message, SwiftP
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.remoteFilePath) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.localDir) }()
+      case 3: try decoder.decodeSingularBoolField(value: &self.useBurst)
       default: break
       }
     }
@@ -727,12 +731,14 @@ extension Mavsdk_Rpc_Ftp_SubscribeDownloadRequest: SwiftProtobuf.Message, SwiftP
     if !self.localDir.isEmpty {
       try visitor.visitSingularStringField(value: self.localDir, fieldNumber: 2)
     }
+    if self.useBurst { try visitor.visitSingularBoolField(value: self.useBurst, fieldNumber: 3) }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Mavsdk_Rpc_Ftp_SubscribeDownloadRequest, rhs: Mavsdk_Rpc_Ftp_SubscribeDownloadRequest) -> Bool {
     if lhs.remoteFilePath != rhs.remoteFilePath {return false}
     if lhs.localDir != rhs.localDir {return false}
+    if lhs.useBurst != rhs.useBurst {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

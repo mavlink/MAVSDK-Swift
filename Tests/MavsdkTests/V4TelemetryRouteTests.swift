@@ -24,13 +24,13 @@ final class V4TelemetryRouteTests: XCTestCase {
         return try run(client)
     }
 
-    func testRemovedLegacyCameraOrientationRoutesTerminateWithServerStatus() throws {
+    func testRemovedLegacyCameraOrientationRoutesTerminateWithCompatibilityError() throws {
         try withFixture({ _ in }) { client in
             XCTAssertThrowsError(try client.cameraAttitudeEuler.toBlocking(timeout: 2).toArray()) {
-                XCTAssertEqual(($0 as? GRPCStatus)?.code, .unimplemented)
+                XCTAssertEqual(($0 as? LegacyRPCUnavailable)?.api, "Telemetry.cameraAttitudeEuler")
             }
             XCTAssertThrowsError(try client.cameraAttitudeQuaternion.toBlocking(timeout: 2).toArray()) {
-                XCTAssertEqual(($0 as? GRPCStatus)?.code, .unimplemented)
+                XCTAssertEqual(($0 as? LegacyRPCUnavailable)?.api, "Telemetry.cameraAttitudeQuaternion")
             }
         }
     }

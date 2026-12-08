@@ -894,6 +894,7 @@ public class Action {
 
      
      */
+    @available(*, deprecated, message: "No equivalent maximum-speed getter exists in the packaged v4 server.")
     public func getMaximumSpeed() -> Single<Float> {
         return Single<Float>.create { single in
             let request = Mavsdk_Rpc_Action_GetMaximumSpeedRequest()
@@ -901,7 +902,7 @@ public class Action {
             
 
             do {
-                let response = self.service.getMaximumSpeed(request)
+                let response = self.service.getMaximumSpeed(request, callOptions: .init(timeLimit: .timeout(.seconds(15))))
 
                 
                 let result = try response.response.wait().actionResult
@@ -916,7 +917,8 @@ public class Action {
                 
                 single(.success(speed))
             } catch {
-                single(.failure(error))
+                single(.failure(LegacyRPCUnavailable.map(error, api: "Action.getMaximumSpeed",
+                    migration: "No equivalent maximum-speed getter exists in the packaged v4 server.")))
             }
 
             return Disposables.create()
@@ -929,6 +931,7 @@ public class Action {
      - Parameter speed: Maximum speed (in metres/second)
      
      */
+    @available(*, deprecated, message: "A current-speed command is not a maximum-speed limit.")
     public func setMaximumSpeed(speed: Float) -> Completable {
         return Completable.create { completable in
             var request = Mavsdk_Rpc_Action_SetMaximumSpeedRequest()
@@ -941,7 +944,7 @@ public class Action {
 
             do {
                 
-                let response = self.service.setMaximumSpeed(request)
+                let response = self.service.setMaximumSpeed(request, callOptions: .init(timeLimit: .timeout(.seconds(15))))
 
                 let result = try response.response.wait().actionResult
                 if (result.result == Mavsdk_Rpc_Action_ActionResult.Result.success) {
@@ -951,7 +954,8 @@ public class Action {
                 }
                 
             } catch {
-                completable(.error(error))
+                completable(.error(LegacyRPCUnavailable.map(error, api: "Action.setMaximumSpeed",
+                    migration: "A current-speed command is not a maximum-speed limit.")))
             }
 
             return Disposables.create()

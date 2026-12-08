@@ -75,7 +75,7 @@ final class ComponentMetadataV4Tests: XCTestCase {
         let legacy = ComponentInformation(service: .init(channel: channel),
             scheduler: ConcurrentDispatchQueueScheduler(qos: .default), eventLoopGroup: group)
         XCTAssertThrowsError(try legacy.floatParam.toBlocking(timeout: 2).toArray()) {
-            XCTAssertEqual(($0 as? GRPCStatus)?.code, .unimplemented)
+            XCTAssertEqual(($0 as? LegacyRPCUnavailable)?.api, "ComponentInformation.floatParam")
         }
     }
 

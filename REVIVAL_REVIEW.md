@@ -30,3 +30,9 @@ The still-referenced legacy paths with no corresponding endpoint in the official
 | Telemetry camera attitude rate and camera quaternion/Euler streams | Do not substitute aircraft attitude for camera orientation. |
 
 A full release sign-off also requires addressing applicable payload mismatches, deciding the supported legacy API surface, and validating the final candidate rather than treating test coverage as proof of upstream parity.
+
+### Retired endpoints
+
+For the 16 retained legacy API entry points listed above, the SDK now treats an explicit gRPC `UNIMPLEMENTED` response as `LegacyRPCUnavailable`, with the API name and migration guidance. The methods are deprecated, not silently forwarded to different hardware operations. Compatible older external servers still get the original wire calls. Transport failures, timeouts, permission errors, and legacy server operation results retain their original meaning. The test suite checks each API against an inert loopback server with the routes absent.
+
+FTP download requests can opt into the v4 burst flag. The old overload retains the normal-transfer default. A missing result or progress payload is treated as an error instead of inventing progress.

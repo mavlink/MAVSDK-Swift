@@ -270,6 +270,7 @@ public class Ftp {
 
      
      */
+    @available(*, deprecated, message: "Use the v4 transfer lifecycle instead of assuming a server-wide FTP reset.")
     public func reset() -> Completable {
         return Completable.create { completable in
             let request = Mavsdk_Rpc_Ftp_ResetRequest()
@@ -278,7 +279,7 @@ public class Ftp {
 
             do {
                 
-                let response = self.service.reset(request)
+                let response = self.service.reset(request, callOptions: .init(timeLimit: .timeout(.seconds(15))))
 
                 let result = try response.response.wait().ftpResult
                 if (result.result == Mavsdk_Rpc_Ftp_FtpResult.Result.success) {
@@ -288,7 +289,8 @@ public class Ftp {
                 }
                 
             } catch {
-                completable(.error(error))
+                completable(.error(LegacyRPCUnavailable.map(error, api: "Ftp.reset",
+                    migration: "Use the v4 transfer lifecycle instead of assuming a server-wide FTP reset.")))
             }
 
             return Disposables.create()
@@ -303,50 +305,46 @@ public class Ftp {
      */
 
     public func download(remoteFilePath: String, localDir: String) -> Observable<ProgressData> {
-        return Observable.create { [unowned self] observer in
-            var request = Mavsdk_Rpc_Ftp_SubscribeDownloadRequest()
+        download(remoteFilePath: remoteFilePath, localDir: localDir, useBurst: false)
+    }
 
-            
-                
-            request.remoteFilePath = remoteFilePath
-                
-            
-                
-            request.localDir = localDir
-                
-            
-
-            let serverStreamingCall = self.service.subscribeDownload(request, handler: { (response) in
-
-                
-                     
-                let download = ProgressData.translateFromRpc(response.progressData)
-                
-
-                
-                let result = FtpResult.translateFromRpc(response.ftpResult)
-
-                switch (result.result) {
+    /// The v4 burst flag is opt-in; the legacy overload preserves normal transfers.
+    public func download(remoteFilePath: String, localDir: String, useBurst: Bool) -> Observable<ProgressData> {
+        Observable.create { [service] observer in
+            let request = Mavsdk_Rpc_Ftp_SubscribeDownloadRequest.with {
+                $0.remoteFilePath = remoteFilePath
+                $0.localDir = localDir
+                $0.useBurst = useBurst
+            }
+            let call = service.subscribeDownload(request) { reply in
+                guard reply.hasFtpResult else {
+                    observer.onError(RuntimeFtpError("Missing download result."))
+                    return
+                }
+                let result = FtpResult.translateFromRpc(reply.ftpResult)
+                switch result.result {
                 case .success:
                     observer.onCompleted()
                 case .next:
-                    observer.onNext(download)
+                    guard reply.hasProgressData else {
+                        observer.onError(RuntimeFtpError("Missing download progress."))
+                        return
+                    }
+                    observer.onNext(ProgressData.translateFromRpc(reply.progressData))
                 default:
                     observer.onError(FtpError(code: result.result, description: result.resultStr))
                 }
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
             }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeFtpError else { throw $0 }
+            call.status.whenComplete { outcome in
+                switch outcome {
+                case .failure(let error): observer.onError(error)
+                case .success(let status):
+                    if status.code == .ok { observer.onCompleted() }
+                    else { observer.onError(status) }
+                }
             }
-        }
-        .share(replay: 1)
+            return Disposables.create { call.cancel(promise: nil) }
+        }.share(replay: 1, scope: .whileConnected)
     }
 
 
@@ -651,6 +649,7 @@ public class Ftp {
      - Parameter rootDir: The root directory to set.
      
      */
+    @available(*, deprecated, message: "The packaged v4 server does not expose its FTP root-directory setting.")
     public func setRootDirectory(rootDir: String) -> Completable {
         return Completable.create { completable in
             var request = Mavsdk_Rpc_Ftp_SetRootDirectoryRequest()
@@ -663,7 +662,7 @@ public class Ftp {
 
             do {
                 
-                let response = self.service.setRootDirectory(request)
+                let response = self.service.setRootDirectory(request, callOptions: .init(timeLimit: .timeout(.seconds(15))))
 
                 let result = try response.response.wait().ftpResult
                 if (result.result == Mavsdk_Rpc_Ftp_FtpResult.Result.success) {
@@ -673,7 +672,8 @@ public class Ftp {
                 }
                 
             } catch {
-                completable(.error(error))
+                completable(.error(LegacyRPCUnavailable.map(error, api: "Ftp.setRootDirectory",
+                    migration: "The packaged v4 server does not expose its FTP root-directory setting.")))
             }
 
             return Disposables.create()
@@ -720,6 +720,7 @@ public class Ftp {
 
      
      */
+    @available(*, deprecated, message: "The packaged v4 server does not expose its internal FTP component ID.")
     public func getOurCompid() -> Single<UInt32> {
         return Single<UInt32>.create { single in
             let request = Mavsdk_Rpc_Ftp_GetOurCompidRequest()
@@ -727,7 +728,7 @@ public class Ftp {
             
 
             do {
-                let response = self.service.getOurCompid(request)
+                let response = self.service.getOurCompid(request, callOptions: .init(timeLimit: .timeout(.seconds(15))))
 
                 
 
@@ -735,7 +736,8 @@ public class Ftp {
                 
                 single(.success(compid))
             } catch {
-                single(.failure(error))
+                single(.failure(LegacyRPCUnavailable.map(error, api: "Ftp.getOurCompid",
+                    migration: "The packaged v4 server does not expose its internal FTP component ID.")))
             }
 
             return Disposables.create()

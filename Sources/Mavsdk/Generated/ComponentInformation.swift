@@ -326,6 +326,7 @@ public class ComponentInformation {
 
      
      */
+    @available(*, deprecated, message: "Use ComponentMetadata for discovery; its metadata is not a drop-in substitute for legacy float parameter definitions.")
     public func accessFloatParams() -> Single<[FloatParam]> {
         return Single<[FloatParam]>.create { single in
             let request = Mavsdk_Rpc_ComponentInformation_AccessFloatParamsRequest()
@@ -333,7 +334,7 @@ public class ComponentInformation {
             
 
             do {
-                let response = self.service.accessFloatParams(request)
+                let response = self.service.accessFloatParams(request, callOptions: .init(timeLimit: .timeout(.seconds(15))))
 
                 
                 let result = try response.response.wait().componentInformationResult
@@ -349,7 +350,8 @@ public class ComponentInformation {
                 
                 single(.success(params))
             } catch {
-                single(.failure(error))
+                single(.failure(LegacyRPCUnavailable.map(error, api: "ComponentInformation.accessFloatParams",
+                    migration: "Use ComponentMetadata for discovery; its metadata is not a drop-in substitute for legacy float parameter definitions.")))
             }
 
             return Disposables.create()
@@ -360,18 +362,19 @@ public class ComponentInformation {
     /**
      Subscribe to float param changes/updates.
      */
+    @available(*, deprecated, message: "The packaged v4 server has no legacy float-parameter metadata stream. Use an older server for this API.")
     public lazy var floatParam: Observable<FloatParamUpdate> = createFloatParamObservable()
 
 
 
     private func createFloatParamObservable() -> Observable<FloatParamUpdate> {
-        return Observable.create { [service] observer in
-            let call = service.subscribeFloatParam(.init()) { response in
-                guard response.hasParamUpdate else {
+        Observable.create { [service] observer in
+            let call = service.subscribeFloatParam(.init()) { reply in
+                guard reply.hasParamUpdate else {
                     observer.onError(RuntimeComponentInformationError("Missing component float-parameter payload"))
                     return
                 }
-                observer.onNext(FloatParamUpdate.translateFromRpc(response.paramUpdate))
+                observer.onNext(FloatParamUpdate.translateFromRpc(reply.paramUpdate))
             }
             call.status.whenComplete { result in
                 switch result {
@@ -382,6 +385,8 @@ public class ComponentInformation {
                 }
             }
             return Disposables.create { call.cancel(promise: nil) }
-        }.share(replay: 1)
+        }.catch { error in
+            .error(LegacyRPCUnavailable.map(error, api: "ComponentInformation.floatParam", migration: "The packaged v4 server has no legacy float-parameter metadata stream. Use an older server for this API."))
+        }.share(replay: 1, scope: .whileConnected)
     }
 }

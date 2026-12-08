@@ -840,6 +840,7 @@ final class ObserverAdapterContractTests: XCTestCase {
 
     func testFtpSubscribeDownload() throws {
         var request = Mavsdk_Rpc_Ftp_SubscribeDownloadRequest()
+        request.useBurst = true
         request.remoteFilePath = "/fixture/a"; request.localDir = "/fixture/b"
         var reading = Mavsdk_Rpc_Ftp_DownloadResponse()
         reading.progressData.bytesTransferred = 7
@@ -856,7 +857,7 @@ final class ObserverAdapterContractTests: XCTestCase {
                 defaultCallOptions: .init(timeLimit: .timeout(.seconds(2))))
             let adapter = Ftp(service: service, scheduler: MainScheduler.instance, eventLoopGroup: group)
             return try withExtendedLifetime(adapter) {
-                let stream = adapter.download(remoteFilePath: "/fixture/a", localDir: "/fixture/b").map(\.bytesTransferred)
+                let stream = adapter.download(remoteFilePath: "/fixture/a", localDir: "/fixture/b", useBurst: true).map(\.bytesTransferred)
                 return try (limit.map {stream.take($0)} ?? stream).toBlocking(timeout: 3).toArray()
             }
         }

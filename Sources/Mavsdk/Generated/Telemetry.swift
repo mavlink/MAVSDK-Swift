@@ -2768,36 +2768,40 @@ public class Telemetry {
     /**
      Subscribe to 'camera attitude' updates (quaternion).
      */
+    @available(*, deprecated, message: "No camera-orientation telemetry stream exists in the packaged v4 server; aircraft attitude is not a substitute.")
     public lazy var cameraAttitudeQuaternion: Observable<Quaternion> = createCameraAttitudeQuaternionObservable()
 
 
 
     private func createCameraAttitudeQuaternionObservable() -> Observable<Quaternion> {
-        // Retain legacy-server compatibility; on v4.3.0 the removed route must
-        // report its terminal status rather than leaving the subscription open.
+        // Older servers can still support this actual camera stream.
         checkedTelemetryStream(start: { [service] in service.subscribeCameraAttitudeQuaternion(.init(), handler: $0) },
                                decode: { reply in
             guard reply.hasAttitudeQuaternion else { throw RuntimeTelemetryError("Missing camera attitudeQuaternion payload") }
             return Quaternion.translateFromRpc(reply.attitudeQuaternion)
-        })
+        }).catch { error in
+            .error(LegacyRPCUnavailable.map(error, api: "Telemetry.cameraAttitudeQuaternion", migration: "No camera-orientation telemetry stream exists in the packaged v4 server; aircraft attitude is not a substitute."))
+        }
     }
 
 
     /**
      Subscribe to 'camera attitude' updates (Euler).
      */
+    @available(*, deprecated, message: "No camera-orientation telemetry stream exists in the packaged v4 server; aircraft attitude is not a substitute.")
     public lazy var cameraAttitudeEuler: Observable<EulerAngle> = createCameraAttitudeEulerObservable()
 
 
 
     private func createCameraAttitudeEulerObservable() -> Observable<EulerAngle> {
-        // Retain legacy-server compatibility; on v4.3.0 the removed route must
-        // report its terminal status rather than leaving the subscription open.
+        // Older servers can still support this actual camera stream.
         checkedTelemetryStream(start: { [service] in service.subscribeCameraAttitudeEuler(.init(), handler: $0) },
                                decode: { reply in
             guard reply.hasAttitudeEuler else { throw RuntimeTelemetryError("Missing camera attitudeEuler payload") }
             return EulerAngle.translateFromRpc(reply.attitudeEuler)
-        })
+        }).catch { error in
+            .error(LegacyRPCUnavailable.map(error, api: "Telemetry.cameraAttitudeEuler", migration: "No camera-orientation telemetry stream exists in the packaged v4 server; aircraft attitude is not a substitute."))
+        }
     }
 
 
@@ -3500,6 +3504,7 @@ public class Telemetry {
      - Parameter rateHz: The requested rate (in Hertz)
      
      */
+    @available(*, deprecated, message: "No camera-attitude-rate endpoint exists in v4; aircraft attitude is a different signal.")
     public func setRateCameraAttitude(rateHz: Double) -> Completable {
         return Completable.create { completable in
             var request = Mavsdk_Rpc_Telemetry_SetRateCameraAttitudeRequest()
@@ -3512,7 +3517,7 @@ public class Telemetry {
 
             do {
                 
-                let response = self.service.setRateCameraAttitude(request)
+                let response = self.service.setRateCameraAttitude(request, callOptions: .init(timeLimit: .timeout(.seconds(15))))
 
                 let result = try response.response.wait().telemetryResult
                 if (result.result == Mavsdk_Rpc_Telemetry_TelemetryResult.Result.success) {
@@ -3522,7 +3527,8 @@ public class Telemetry {
                 }
                 
             } catch {
-                completable(.error(error))
+                completable(.error(LegacyRPCUnavailable.map(error, api: "Telemetry.setRateCameraAttitude",
+                    migration: "No camera-attitude-rate endpoint exists in v4; aircraft attitude is a different signal.")))
             }
 
             return Disposables.create()

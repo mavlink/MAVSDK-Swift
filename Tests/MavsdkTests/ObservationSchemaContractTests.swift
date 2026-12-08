@@ -1867,8 +1867,8 @@ final class ObservationSchemaContractTests: XCTestCase {
                    omissions: [""])
     }
     func testFtpSubscribeDownloadRequest() throws {
-        try verify(Mavsdk_Rpc_Ftp_SubscribeDownloadRequest.self, "legacy", wire: "CgxmaXh0dXJlLTEtw6kSDGZpeHR1cmUtMi3DqQ==", json: #"{"localDir": "fixture-2-é", "remoteFilePath": "fixture-1-é"}"#,
-                   omissions: ["EgxmaXh0dXJlLTItw6k=", "CgxmaXh0dXJlLTEtw6k="])
+        try verify(Mavsdk_Rpc_Ftp_SubscribeDownloadRequest.self, "v4", wire: "CgxmaXh0dXJlLTEtw6kSDGZpeHR1cmUtMi3DqRgB", json: #"{"localDir": "fixture-2-é", "remoteFilePath": "fixture-1-é", "useBurst": true}"#,
+                   omissions: ["EgxmaXh0dXJlLTItw6kYAQ==", "CgxmaXh0dXJlLTEtw6kYAQ==", "CgxmaXh0dXJlLTEtw6kSDGZpeHR1cmUtMi3DqQ=="])
     }
     func testFtpDownloadResponse() throws {
         try verify(Mavsdk_Rpc_Ftp_DownloadResponse.self, "v4", wire: "ChAIAxIMZml4dHVyZS0zLcOpEgwIg4CAgAgQhICAgAg=", json: #"{"ftpResult": {"result": "RESULT_TIMEOUT", "resultStr": "fixture-3-é"}, "progressData": {"bytesTransferred": 2147483651, "totalBytes": 2147483652}}"#,

@@ -340,6 +340,7 @@ public class Gimbal {
         - yawDeg: Yaw angle in degrees (positive is clock-wise, range: -180 to 180 or 0 to 360)
      
      */
+    @available(*, deprecated, message: "The legacy two-angle command requires an older server; v4 gimbal commands address a specific gimbal.")
     public func setPitchAndYaw(pitchDeg: Float, yawDeg: Float) -> Completable {
         return Completable.create { completable in
             var request = Mavsdk_Rpc_Gimbal_SetPitchAndYawRequest()
@@ -356,7 +357,7 @@ public class Gimbal {
 
             do {
                 
-                let response = self.service.setPitchAndYaw(request)
+                let response = self.service.setPitchAndYaw(request, callOptions: .init(timeLimit: .timeout(.seconds(15))))
 
                 let result = try response.response.wait().gimbalResult
                 if (result.result == Mavsdk_Rpc_Gimbal_GimbalResult.Result.success) {
@@ -366,7 +367,8 @@ public class Gimbal {
                 }
                 
             } catch {
-                completable(.error(error))
+                completable(.error(LegacyRPCUnavailable.map(error, api: "Gimbal.setPitchAndYaw",
+                    migration: "The legacy two-angle command requires an older server; v4 gimbal commands address a specific gimbal.")))
             }
 
             return Disposables.create()
@@ -385,6 +387,7 @@ public class Gimbal {
         - yawRateDegS: Angular rate around yaw axis in degrees/second (positive is clock-wise)
      
      */
+    @available(*, deprecated, message: "The legacy two-axis rate command requires an older server; v4 gimbal commands address a specific gimbal.")
     public func setPitchRateAndYawRate(pitchRateDegS: Float, yawRateDegS: Float) -> Completable {
         return Completable.create { completable in
             var request = Mavsdk_Rpc_Gimbal_SetPitchRateAndYawRateRequest()
@@ -401,7 +404,7 @@ public class Gimbal {
 
             do {
                 
-                let response = self.service.setPitchRateAndYawRate(request)
+                let response = self.service.setPitchRateAndYawRate(request, callOptions: .init(timeLimit: .timeout(.seconds(15))))
 
                 let result = try response.response.wait().gimbalResult
                 if (result.result == Mavsdk_Rpc_Gimbal_GimbalResult.Result.success) {
@@ -411,7 +414,8 @@ public class Gimbal {
                 }
                 
             } catch {
-                completable(.error(error))
+                completable(.error(LegacyRPCUnavailable.map(error, api: "Gimbal.setPitchRateAndYawRate",
+                    migration: "The legacy two-axis rate command requires an older server; v4 gimbal commands address a specific gimbal.")))
             }
 
             return Disposables.create()
@@ -428,6 +432,7 @@ public class Gimbal {
      - Parameter gimbalMode: The mode to be set.
      
      */
+    @available(*, deprecated, message: "The separate legacy mode command requires an older server; v4 gimbal commands carry mode per request.")
     public func setMode(gimbalMode: GimbalMode) -> Completable {
         return Completable.create { completable in
             var request = Mavsdk_Rpc_Gimbal_SetModeRequest()
@@ -440,7 +445,7 @@ public class Gimbal {
 
             do {
                 
-                let response = self.service.setMode(request)
+                let response = self.service.setMode(request, callOptions: .init(timeLimit: .timeout(.seconds(15))))
 
                 let result = try response.response.wait().gimbalResult
                 if (result.result == Mavsdk_Rpc_Gimbal_GimbalResult.Result.success) {
@@ -450,7 +455,8 @@ public class Gimbal {
                 }
                 
             } catch {
-                completable(.error(error))
+                completable(.error(LegacyRPCUnavailable.map(error, api: "Gimbal.setMode",
+                    migration: "The separate legacy mode command requires an older server; v4 gimbal commands carry mode per request.")))
             }
 
             return Disposables.create()

@@ -1455,7 +1455,7 @@ public class Camera {
 
             do {
                 
-                let response = self.service.prepare(request)
+                let response = self.service.prepare(request, callOptions: .init(timeLimit: .timeout(.seconds(15))))
 
                 let result = try response.response.wait().cameraResult
                 if (result.result == Mavsdk_Rpc_Camera_CameraResult.Result.success) {
@@ -1465,7 +1465,8 @@ public class Camera {
                 }
                 
             } catch {
-                completable(.error(error))
+                completable(.error(LegacyRPCUnavailable.map(error, api: "Camera.prepare",
+                    migration: "Observe cameraInventory for v4 discovery; preparing a legacy camera definition requires an older server.")))
             }
 
             return Disposables.create()
