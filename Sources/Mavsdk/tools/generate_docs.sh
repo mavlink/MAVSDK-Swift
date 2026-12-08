@@ -10,7 +10,7 @@ fi
 
 jazzy \
     --clean \
-    --author MAVSDK developers \
+    --author "MAVSDK developers" \
     --author_url https://mavsdk.mavlink.io \
     --github_url https://github.com/mavlink/MAVSDK-Swift \
     --github-file-prefix https://github.com/mavlink/MAVSDK-Swift/tree/master \
