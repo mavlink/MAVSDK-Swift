@@ -25,8 +25,10 @@ jobs:
       - name: Debug tests, coverage, and Apple framework validation
         timeout-minutes: 15
         run: bash verification-tools/verify-apple-candidate.sh debug
-      - name: Release tests
+      - name: Release tests (Xcode 26.3)
         timeout-minutes: 24
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
         run: python3 verification-tools/capture-stalled-xctest.py 540 -- bash verification-tools/verify-apple-candidate.sh release
   generate-docs:
     name: generate documentation
