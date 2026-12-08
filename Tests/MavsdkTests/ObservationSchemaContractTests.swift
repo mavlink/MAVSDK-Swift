@@ -2150,11 +2150,11 @@ final class ObservationSchemaContractTests: XCTestCase {
                    omissions: [""])
     }
     func testActionServerAllowableFlightModes() throws {
-        try verify(Mavsdk_Rpc_ActionServer_AllowableFlightModes.self, "legacy", wire: "CAEQARgB", json: #"{"canAutoMode": true, "canGuidedMode": true, "canStabilizeMode": true}"#,
-                   omissions: ["EAEYAQ==", "CAEYAQ==", "CAEQAQ=="])
+        try verify(Mavsdk_Rpc_ActionServer_AllowableFlightModes.self, "v4", wire: "CAEQARgBIAEoATABOAE=", json: #"{"canAutoLandMode": true, "canAutoLoiterMode": true, "canAutoMode": true, "canAutoRtlMode": true, "canAutoTakeoffMode": true, "canGuidedMode": true, "canStabilizeMode": true}"#,
+                   omissions: ["EAEYASABKAEwATgB", "CAEYASABKAEwATgB", "CAEQASABKAEwATgB", "CAEQARgBKAEwATgB", "CAEQARgBIAEwATgB", "CAEQARgBIAEoATgB", "CAEQARgBIAEoATAB"])
     }
     func testModelActionServerAllowableFlightModes() throws {
-        try verifyModel(Mavsdk_Rpc_ActionServer_AllowableFlightModes.self, wire: "CAEQARgB", omissions: ["EAEYAQ==", "CAEYAQ==", "CAEQAQ=="],
+        try verifyModel(Mavsdk_Rpc_ActionServer_AllowableFlightModes.self, wire: "CAEQARgBIAEoATABOAE=", omissions: ["EAEYASABKAEwATgB", "CAEYASABKAEwATgB", "CAEQASABKAEwATgB", "CAEQARgBKAEwATgB", "CAEQARgBIAEwATgB", "CAEQARgBIAEoATgB", "CAEQARgBIAEoATAB"],
                         project: ActionServer.AllowableFlightModes.translateFromRpc, encode: { $0.rpcAllowableFlightModes })
     }
     func testActionServerActionServerResult() throws {
