@@ -55,7 +55,7 @@ fi
 if [[ "$phase" != debug ]]; then
     # Separate the optimized build from XCTest execution. Use the native
     # XCTest harness directly so CI can show the last case even on a timeout.
-    swift build "${args[@]}" --force-resolved-versions --build-tests -c release
+    swift test "${args[@]}" --force-resolved-versions --list-tests -c release
     release_bin="$(swift build "${args[@]}" --show-bin-path -c release)"
     found_release_tests=0
     for bundle in "$release_bin"/*.xctest; do
