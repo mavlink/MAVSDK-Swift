@@ -40,3 +40,5 @@ FTP download requests can opt into the v4 burst flag. The old overload retains t
 ### Changed wire contracts
 
 Gimbal control acquisition and release require a positive gimbal ID in v4. The deprecated ID-less Swift methods fail locally rather than transmitting the native all-gimbals selector. The legacy region-of-interest and shell adapters are fail-closed: their old packet/response layouts are not silently sent to or interpreted as v4. These methods throw `IncompatibleV4WireAPI`; the branch does not claim equivalent support. All coverage for these safeguards is local and synthetic.
+
+- The v4 geofence readback is available separately from upload and clear. It preserves polygons, circles, and fence types, and distinguishes a valid empty set from a missing reply. Its wire bytes were checked against a native descriptor and the RPC against an inert loopback fixture; no hardware was contacted.

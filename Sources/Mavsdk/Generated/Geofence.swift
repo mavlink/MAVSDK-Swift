@@ -389,6 +389,48 @@ public class Geofence {
         }
     }
 
+    /// A readback of the boundaries reported by the server; does not change any fence.
+    public struct Boundaries: Equatable {
+        public let polygons: [Polygon]
+        public let circles: [Circle]
+    }
+
+    /// Reads the current v4 geofence, including native circles.
+    /// An explicitly empty boundary set is valid; a missing payload is not.
+    public func downloadGeofence() -> Single<Boundaries> {
+        Single.create { receiver in
+            let call: UnaryCall<Mavsdk_Rpc_Geofence_DownloadGeofenceRequest, Mavsdk_Rpc_Geofence_DownloadGeofenceResponse> =
+                self.service.makeUnaryCall(
+                    path: "/mavsdk.rpc.geofence.GeofenceService/DownloadGeofence", request: .init(),
+                    callOptions: .init(timeLimit: .timeout(.seconds(30))))
+            call.response.whenComplete { response in
+                receiver(response.flatMap { reply in
+                    guard let rawResult = reply.geofenceResult else {
+                        return .failure(RuntimeGeofenceError("Missing download result."))
+                    }
+                    let result = GeofenceResult.translateFromRpc(rawResult)
+                    guard result.result == .success else {
+                        return .failure(GeofenceError(code: result.result, description: result.resultStr))
+                    }
+                    guard let data = reply.geofenceData else {
+                        return .failure(RuntimeGeofenceError("Missing downloaded boundaries."))
+                    }
+                    return Result {
+                        let circles = try data.circles.map { circle in
+                            guard let center = circle.point else {
+                                throw RuntimeGeofenceError("Missing circle center.")
+                            }
+                            return Circle(center: Point.translateFromRpc(center), radiusM: circle.radius,
+                                          fenceType: Polygon.FenceType.translateFromRpc(circle.fenceType))
+                        }
+                        return Boundaries(polygons: data.polygons.map(Polygon.translateFromRpc), circles: circles)
+                    }
+                })
+            }
+            return Disposables.create { call.cancel(promise: nil) }
+        }
+    }
+
     /**
      Clear all geofences saved on the vehicle.
 

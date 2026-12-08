@@ -120,6 +120,16 @@ struct Mavsdk_Rpc_Geofence_UploadGeofenceRequest {
   init() {}
 }
 
+// The v4 download takes an empty protobuf message.
+typealias Mavsdk_Rpc_Geofence_DownloadGeofenceRequest = Mavsdk_Rpc_Geofence_ClearGeofenceRequest
+
+struct Mavsdk_Rpc_Geofence_DownloadGeofenceResponse {
+  var geofenceResult: Mavsdk_Rpc_Geofence_GeofenceResult? = nil
+  var geofenceData: Mavsdk_Rpc_Geofence_GeofenceData? = nil
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+  init() {}
+}
+
 struct Mavsdk_Rpc_Geofence_UploadGeofenceResponse {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -451,6 +461,35 @@ extension Mavsdk_Rpc_Geofence_UploadGeofenceRequest: SwiftProtobuf.Message, Swif
 
   static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.geofenceData == rhs.geofenceData && lhs.unknownFields == rhs.unknownFields
+  }
+}
+
+extension Mavsdk_Rpc_Geofence_DownloadGeofenceResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".DownloadGeofenceResponse"
+  static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
+    1: .standard(proto: "geofence_result"),
+    2: .standard(proto: "geofence_data"),
+  ]
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      switch fieldNumber {
+      case 1: try decoder.decodeSingularMessageField(value: &self.geofenceResult)
+      case 2: try decoder.decodeSingularMessageField(value: &self.geofenceData)
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if let result = self.geofenceResult { try visitor.visitSingularMessageField(value: result, fieldNumber: 1) }
+    if let data = self.geofenceData { try visitor.visitSingularMessageField(value: data, fieldNumber: 2) }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.geofenceResult == rhs.geofenceResult && lhs.geofenceData == rhs.geofenceData &&
+      lhs.unknownFields == rhs.unknownFields
   }
 }
 
