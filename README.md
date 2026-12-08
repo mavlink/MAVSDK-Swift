@@ -110,15 +110,10 @@ For the same checks used by GitHub Actions, without contacting a vehicle, run `b
 
 The first build downloads dependencies and a large native archive. Keep SwiftPM's checksum verification enabled. Do not replace the published framework or add local linker overrides when validating the release candidate.
 
-To enforce the 75% executable-line threshold for the Swift SDK on macOS, capture the coverage report just after the Debug test run:
+To enforce the 75% executable-line threshold for the Swift SDK on macOS, use the verification script above. It resolves the Debug test product and exports the LLVM coverage summary before running the Release tests. If you already have a summary generated with `xcrun llvm-cov export -summary-only`, run the gate directly:
 
 ```sh
-build="$(swift build --show-bin-path -c debug)"
-xcrun llvm-cov export -summary-only \
-  "$build/MavsdkTests.xctest/Contents/MacOS/MavsdkTests" \
-  -instr-profile "$build/codecov/default.profdata" \
-  > /tmp/mavsdk-swift-coverage.json
-python3 verification-tools/coverage_gate.py /tmp/mavsdk-swift-coverage.json
+python3 verification-tools/coverage_gate.py /path/to/coverage-summary.json
 ```
 
 The gate counts both generated and handwritten executable lines in `Mavsdk` and `MavsdkServer`. It does not measure C++ inside the binary or feature parity. Run the Swift API comparison in the [validation notes](REVIVAL_REVIEW.md) independently of coverage.

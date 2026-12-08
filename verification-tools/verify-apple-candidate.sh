@@ -14,8 +14,25 @@ fi
 swift --version
 swift test "${args[@]}" --force-resolved-versions --enable-code-coverage
 bin="$(swift build "${args[@]}" --show-bin-path -c debug)"
-xcrun llvm-cov export -summary-only \
-    "$bin/MavsdkTests.xctest/Contents/MacOS/MavsdkTests" \
+# The SwiftPM build systems name the test product differently. Resolve it
+# from the selected Debug bin directory rather than assuming one layout.
+test_binary=
+for name in MavsdkPackageTests MavsdkTests; do
+    candidate="$bin/$name.xctest/Contents/MacOS/$name"
+    if [[ -f "$candidate" ]]; then
+        if [[ -n "$test_binary" ]]; then
+            echo "Found multiple test products in $bin; use a clean build directory." >&2
+            exit 1
+        fi
+        test_binary="$candidate"
+    fi
+done
+if [[ -z "$test_binary" ]]; then
+    echo "No MAVSDK test product found in $bin." >&2
+    exit 1
+fi
+echo "Exporting coverage from $(basename "$test_binary")"
+xcrun llvm-cov export -summary-only "$test_binary" \
     -instr-profile "$bin/codecov/default.profdata" > "$SCRATCH/coverage.json"
 swift package describe --type json > "$SCRATCH/package.json"
 python3 verification-tools/coverage_gate.py "$SCRATCH/coverage.json" \
