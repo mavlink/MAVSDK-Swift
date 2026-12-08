@@ -20,3 +20,12 @@ public struct LegacyRPCUnavailable: LocalizedError, Equatable, CustomStringConve
         return LegacyRPCUnavailable(api: api, migration: migration)
     }
 }
+
+/// This legacy wrapper cannot safely encode or decode the packaged v4 protocol.
+/// The client rejects it locally before opening an RPC.
+public struct IncompatibleV4WireAPI: LocalizedError, Equatable {
+    public let api: String
+    public var errorDescription: String? {
+        "\(api) is disabled because its legacy wire format is incompatible with MAVSDK v4."
+    }
+}

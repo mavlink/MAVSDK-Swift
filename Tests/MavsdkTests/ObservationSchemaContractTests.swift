@@ -2288,16 +2288,16 @@ final class ObservationSchemaContractTests: XCTestCase {
                    omissions: [""])
     }
     func testGimbalTakeControlRequest() throws {
-        try verify(Mavsdk_Rpc_Gimbal_TakeControlRequest.self, "legacy", wire: "CAI=", json: #"{"controlMode": "CONTROL_MODE_SECONDARY"}"#,
-                   omissions: [""])
+        try verify(Mavsdk_Rpc_Gimbal_TakeControlRequest.self, "v4", wire: "CBMQAQ==", json: #"{"controlMode": "CONTROL_MODE_PRIMARY", "gimbalId": 19}"#,
+                   omissions: ["EAE=", "CBM="])
     }
     func testGimbalTakeControlResponse() throws {
         try verify(Mavsdk_Rpc_Gimbal_TakeControlResponse.self, "v4", wire: "ChAIAxIMZml4dHVyZS0zLcOp", json: #"{"gimbalResult": {"result": "RESULT_TIMEOUT", "resultStr": "fixture-3-é"}}"#,
                    omissions: [""])
     }
     func testGimbalReleaseControlRequest() throws {
-        try verify(Mavsdk_Rpc_Gimbal_ReleaseControlRequest.self, "legacy", wire: "", json: #"{}"#,
-                   omissions: [])
+        try verify(Mavsdk_Rpc_Gimbal_ReleaseControlRequest.self, "v4", wire: "CBM=", json: #"{"gimbalId": 19}"#,
+                   omissions: [""])
     }
     func testGimbalReleaseControlResponse() throws {
         try verify(Mavsdk_Rpc_Gimbal_ReleaseControlResponse.self, "v4", wire: "ChAIAxIMZml4dHVyZS0zLcOp", json: #"{"gimbalResult": {"result": "RESULT_TIMEOUT", "resultStr": "fixture-3-é"}}"#,

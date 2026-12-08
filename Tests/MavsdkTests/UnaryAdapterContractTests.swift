@@ -1818,6 +1818,7 @@ final class UnaryAdapterContractTests: XCTestCase {
 
     func testGimbalTakeControl() throws {
         var request = Mavsdk_Rpc_Gimbal_TakeControlRequest()
+        request.gimbalID = 19
         request.controlMode = .secondary
         var success = Mavsdk_Rpc_Gimbal_TakeControlResponse()
         success.gimbalResult.result = .success
@@ -1830,12 +1831,13 @@ final class UnaryAdapterContractTests: XCTestCase {
             let service = Mavsdk_Rpc_Gimbal_GimbalServiceClient(
                 channel: channel, defaultCallOptions: .init(timeLimit: .timeout(.seconds(2))))
             let client = Gimbal(service: service, scheduler: MainScheduler.instance, eventLoopGroup: group)
-            return client.takeControl(controlMode: .secondary).andThen(Single.just(true))
+            return client.takeControl(gimbalID: 19, controlMode: .secondary).andThen(Single.just(true))
         }
     }
 
     func testGimbalReleaseControl() throws {
-        let request = Mavsdk_Rpc_Gimbal_ReleaseControlRequest()
+        var request = Mavsdk_Rpc_Gimbal_ReleaseControlRequest()
+        request.gimbalID = 19
         var success = Mavsdk_Rpc_Gimbal_ReleaseControlResponse()
         success.gimbalResult.result = .success
         var rejected = Mavsdk_Rpc_Gimbal_ReleaseControlResponse()
@@ -1847,7 +1849,7 @@ final class UnaryAdapterContractTests: XCTestCase {
             let service = Mavsdk_Rpc_Gimbal_GimbalServiceClient(
                 channel: channel, defaultCallOptions: .init(timeLimit: .timeout(.seconds(2))))
             let client = Gimbal(service: service, scheduler: MainScheduler.instance, eventLoopGroup: group)
-            return client.releaseControl().andThen(Single.just(true))
+            return client.releaseControl(gimbalID: 19).andThen(Single.just(true))
         }
     }
 

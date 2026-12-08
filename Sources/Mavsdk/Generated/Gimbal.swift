@@ -478,41 +478,9 @@ public class Gimbal {
         - altitudeM: Altitude in metres (AMSL)
      
      */
+    @available(*, deprecated, message: "The legacy region-of-interest packet is incompatible with the packaged v4 server.")
     public func setRoiLocation(latitudeDeg: Double, longitudeDeg: Double, altitudeM: Float) -> Completable {
-        return Completable.create { completable in
-            var request = Mavsdk_Rpc_Gimbal_SetRoiLocationRequest()
-
-            
-                
-            request.latitudeDeg = latitudeDeg
-                
-            
-                
-            request.longitudeDeg = longitudeDeg
-                
-            
-                
-            request.altitudeM = altitudeM
-                
-            
-
-            do {
-                
-                let response = self.service.setRoiLocation(request)
-
-                let result = try response.response.wait().gimbalResult
-                if (result.result == Mavsdk_Rpc_Gimbal_GimbalResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(GimbalError(code: GimbalResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
-            }
-
-            return Disposables.create()
-        }
+        .error(IncompatibleV4WireAPI(api: "Gimbal.setRoiLocation"))
     }
 
     /**
@@ -529,32 +497,36 @@ public class Gimbal {
      - Parameter controlMode: Control mode (primary or secondary)
      
      */
+    @available(*, deprecated, message: "MAVSDK v4 requires an explicit gimbal ID.")
     public func takeControl(controlMode: ControlMode) -> Completable {
-        return Completable.create { completable in
-            var request = Mavsdk_Rpc_Gimbal_TakeControlRequest()
+        .error(RuntimeGimbalError("Specify the gimbal ID; this API will not issue an all-gimbal command."))
+    }
 
-            
-                
-            request.controlMode = controlMode.rpcControlMode
-                
-            
-
-            do {
-                
-                let response = self.service.takeControl(request)
-
-                let result = try response.response.wait().gimbalResult
-                if (result.result == Mavsdk_Rpc_Gimbal_GimbalResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(GimbalError(code: GimbalResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
+    public func takeControl(gimbalID: Int32, controlMode: ControlMode) -> Completable {
+        guard gimbalID > 0 else { return .error(RuntimeGimbalError("A positive gimbal ID is required.")) }
+        guard controlMode == .primary || controlMode == .secondary else {
+            return .error(RuntimeGimbalError("Specify primary or secondary control."))
+        }
+        return Completable.create { complete in
+            let request = Mavsdk_Rpc_Gimbal_TakeControlRequest.with {
+                $0.gimbalID = gimbalID
+                $0.controlMode = controlMode.rpcControlMode
             }
-
-            return Disposables.create()
+            let call = self.service.takeControl(request, callOptions: .init(timeLimit: .timeout(.seconds(15))))
+            call.response.whenComplete { result in
+                switch result {
+                case .failure(let error): complete(.error(error))
+                case .success(let reply):
+                    guard reply.hasGimbalResult else {
+                        complete(.error(RuntimeGimbalError("Missing gimbal result.")))
+                        return
+                    }
+                    let result = GimbalResult.translateFromRpc(reply.gimbalResult)
+                    if result.result == .success { complete(.completed) }
+                    else { complete(.error(GimbalError(code: result.result, description: result.resultStr))) }
+                }
+            }
+            return Disposables.create { call.cancel(promise: nil) }
         }
     }
 
@@ -565,28 +537,32 @@ public class Gimbal {
 
      
      */
+    @available(*, deprecated, message: "MAVSDK v4 requires an explicit gimbal ID.")
     public func releaseControl() -> Completable {
-        return Completable.create { completable in
-            let request = Mavsdk_Rpc_Gimbal_ReleaseControlRequest()
+        .error(RuntimeGimbalError("Specify the gimbal ID; this API will not issue an all-gimbal command."))
+    }
 
-            
-
-            do {
-                
-                let response = self.service.releaseControl(request)
-
-                let result = try response.response.wait().gimbalResult
-                if (result.result == Mavsdk_Rpc_Gimbal_GimbalResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(GimbalError(code: GimbalResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
+    public func releaseControl(gimbalID: Int32) -> Completable {
+        guard gimbalID > 0 else { return .error(RuntimeGimbalError("A positive gimbal ID is required.")) }
+        return Completable.create { complete in
+            let request = Mavsdk_Rpc_Gimbal_ReleaseControlRequest.with {
+                $0.gimbalID = gimbalID
             }
-
-            return Disposables.create()
+            let call = self.service.releaseControl(request, callOptions: .init(timeLimit: .timeout(.seconds(15))))
+            call.response.whenComplete { result in
+                switch result {
+                case .failure(let error): complete(.error(error))
+                case .success(let reply):
+                    guard reply.hasGimbalResult else {
+                        complete(.error(RuntimeGimbalError("Missing gimbal result.")))
+                        return
+                    }
+                    let result = GimbalResult.translateFromRpc(reply.gimbalResult)
+                    if result.result == .success { complete(.completed) }
+                    else { complete(.error(GimbalError(code: result.result, description: result.resultStr))) }
+                }
+            }
+            return Disposables.create { call.cancel(promise: nil) }
         }
     }
 

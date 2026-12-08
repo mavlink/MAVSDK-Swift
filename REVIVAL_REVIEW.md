@@ -36,3 +36,7 @@ A full release sign-off also requires addressing applicable payload mismatches, 
 For the 16 retained legacy API entry points listed above, the SDK now treats an explicit gRPC `UNIMPLEMENTED` response as `LegacyRPCUnavailable`, with the API name and migration guidance. The methods are deprecated, not silently forwarded to different hardware operations. Compatible older external servers still get the original wire calls. Transport failures, timeouts, permission errors, and legacy server operation results retain their original meaning. The test suite checks each API against an inert loopback server with the routes absent.
 
 FTP download requests can opt into the v4 burst flag. The old overload retains the normal-transfer default. A missing result or progress payload is treated as an error instead of inventing progress.
+
+### Changed wire contracts
+
+Gimbal control acquisition and release require a positive gimbal ID in v4. The deprecated ID-less Swift methods fail locally rather than transmitting the native all-gimbals selector. The legacy region-of-interest and shell adapters are fail-closed: their old packet/response layouts are not silently sent to or interpreted as v4. These methods throw `IncompatibleV4WireAPI`; the branch does not claim equivalent support. All coverage for these safeguards is local and synthetic.

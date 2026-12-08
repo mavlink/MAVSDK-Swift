@@ -66,6 +66,36 @@ final class LegacyRPCUnavailableTests: XCTestCase {
         }
     }
 
+    func testIncompatibleWireMethodsRefuseBeforeMakingAnyCall() throws {
+        let group = MultiThreadedEventLoopGroup(numberOfThreads: 1)
+        defer { try? group.syncShutdownGracefully() }
+        let channel = ClientConnection.insecure(group: group).connect(host: "127.0.0.1", port: 1)
+        defer { _ = try? channel.close().wait() }
+        let q = ConcurrentDispatchQueueScheduler(qos: .default)
+        let gimbal = Gimbal(service: .init(channel: channel), scheduler: q, eventLoopGroup: group)
+        let shell = Shell(service: .init(channel: channel), scheduler: q, eventLoopGroup: group)
+
+        XCTAssertThrowsError(try gimbal.setRoiLocation(latitudeDeg: 0, longitudeDeg: 0, altitudeM: 0)
+            .asObservable().toBlocking(timeout: 1).toArray()) {
+            XCTAssertEqual(($0 as? IncompatibleV4WireAPI)?.api, "Gimbal.setRoiLocation")
+        }
+        XCTAssertThrowsError(try shell.send(command: "").asObservable().toBlocking(timeout: 1).toArray()) {
+            XCTAssertEqual(($0 as? IncompatibleV4WireAPI)?.api, "Shell.send")
+        }
+        XCTAssertThrowsError(try shell.receive.toBlocking(timeout: 1).toArray()) {
+            XCTAssertEqual(($0 as? IncompatibleV4WireAPI)?.api, "Shell.receive")
+        }
+        // In v4, ID zero would mean all gimbals; never choose it implicitly.
+        XCTAssertThrowsError(try gimbal.takeControl(gimbalID: 0, controlMode: .primary)
+            .asObservable().toBlocking(timeout: 1).toArray()) {
+            XCTAssertNotNil($0 as? Gimbal.RuntimeGimbalError)
+        }
+        XCTAssertThrowsError(try gimbal.releaseControl(gimbalID: 0)
+            .asObservable().toBlocking(timeout: 1).toArray()) {
+            XCTAssertNotNil($0 as? Gimbal.RuntimeGimbalError)
+        }
+    }
+
     func testOtherServerStatusesAreNotMisclassifiedAsRetiredRPCs() {
         for code: GRPCStatus.Code in [.deadlineExceeded, .unavailable, .permissionDenied] {
             let status = GRPCStatus(code: code, message: "fixture")
