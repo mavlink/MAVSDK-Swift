@@ -95,11 +95,11 @@ internal protocol Mavsdk_Rpc_Camera_CameraServiceClientProtocol: GRPCClient {
     handler: @escaping (Mavsdk_Rpc_Camera_ModeResponse) -> Void
   ) -> ServerStreamingCall<Mavsdk_Rpc_Camera_SubscribeModeRequest, Mavsdk_Rpc_Camera_ModeResponse>
 
-  func subscribeInformation(
-    _ request: Mavsdk_Rpc_Camera_SubscribeInformationRequest,
+  func subscribeCameraList(
+    _ request: Mavsdk_Rpc_Camera_SubscribeCameraListRequest,
     callOptions: CallOptions?,
-    handler: @escaping (Mavsdk_Rpc_Camera_InformationResponse) -> Void
-  ) -> ServerStreamingCall<Mavsdk_Rpc_Camera_SubscribeInformationRequest, Mavsdk_Rpc_Camera_InformationResponse>
+    handler: @escaping (Mavsdk_Rpc_Camera_CameraListResponse) -> Void
+  ) -> ServerStreamingCall<Mavsdk_Rpc_Camera_SubscribeCameraListRequest, Mavsdk_Rpc_Camera_CameraListResponse>
 
   func subscribeVideoStreamInfo(
     _ request: Mavsdk_Rpc_Camera_SubscribeVideoStreamInfoRequest,
@@ -113,11 +113,11 @@ internal protocol Mavsdk_Rpc_Camera_CameraServiceClientProtocol: GRPCClient {
     handler: @escaping (Mavsdk_Rpc_Camera_CaptureInfoResponse) -> Void
   ) -> ServerStreamingCall<Mavsdk_Rpc_Camera_SubscribeCaptureInfoRequest, Mavsdk_Rpc_Camera_CaptureInfoResponse>
 
-  func subscribeStatus(
-    _ request: Mavsdk_Rpc_Camera_SubscribeStatusRequest,
+  func subscribeStorage(
+    _ request: Mavsdk_Rpc_Camera_SubscribeStorageRequest,
     callOptions: CallOptions?,
-    handler: @escaping (Mavsdk_Rpc_Camera_StatusResponse) -> Void
-  ) -> ServerStreamingCall<Mavsdk_Rpc_Camera_SubscribeStatusRequest, Mavsdk_Rpc_Camera_StatusResponse>
+    handler: @escaping (Mavsdk_Rpc_Camera_StorageResponse) -> Void
+  ) -> ServerStreamingCall<Mavsdk_Rpc_Camera_SubscribeStorageRequest, Mavsdk_Rpc_Camera_StorageResponse>
 
   func subscribeCurrentSettings(
     _ request: Mavsdk_Rpc_Camera_SubscribeCurrentSettingsRequest,
@@ -373,20 +373,20 @@ extension Mavsdk_Rpc_Camera_CameraServiceClientProtocol {
   /// Subscribe to camera information updates.
   ///
   /// - Parameters:
-  ///   - request: Request to send to SubscribeInformation.
+  ///   - request: Request to send to SubscribeCameraList.
   ///   - callOptions: Call options.
   ///   - handler: A closure called when each response is received from the server.
   /// - Returns: A `ServerStreamingCall` with futures for the metadata and status.
-  internal func subscribeInformation(
-    _ request: Mavsdk_Rpc_Camera_SubscribeInformationRequest,
+  internal func subscribeCameraList(
+    _ request: Mavsdk_Rpc_Camera_SubscribeCameraListRequest,
     callOptions: CallOptions? = nil,
-    handler: @escaping (Mavsdk_Rpc_Camera_InformationResponse) -> Void
-  ) -> ServerStreamingCall<Mavsdk_Rpc_Camera_SubscribeInformationRequest, Mavsdk_Rpc_Camera_InformationResponse> {
+    handler: @escaping (Mavsdk_Rpc_Camera_CameraListResponse) -> Void
+  ) -> ServerStreamingCall<Mavsdk_Rpc_Camera_SubscribeCameraListRequest, Mavsdk_Rpc_Camera_CameraListResponse> {
     return self.makeServerStreamingCall(
-      path: "/mavsdk.rpc.camera.CameraService/SubscribeInformation",
+      path: "/mavsdk.rpc.camera.CameraService/SubscribeCameraList",
       request: request,
       callOptions: callOptions ?? self.defaultCallOptions,
-      interceptors: self.interceptors?.makeSubscribeInformationInterceptors() ?? [],
+      interceptors: self.interceptors?.makeSubscribeCameraListInterceptors() ?? [],
       handler: handler
     )
   }
@@ -439,20 +439,20 @@ extension Mavsdk_Rpc_Camera_CameraServiceClientProtocol {
   /// Subscribe to camera status updates.
   ///
   /// - Parameters:
-  ///   - request: Request to send to SubscribeStatus.
+  ///   - request: Request to send to SubscribeStorage.
   ///   - callOptions: Call options.
   ///   - handler: A closure called when each response is received from the server.
   /// - Returns: A `ServerStreamingCall` with futures for the metadata and status.
-  internal func subscribeStatus(
-    _ request: Mavsdk_Rpc_Camera_SubscribeStatusRequest,
+  internal func subscribeStorage(
+    _ request: Mavsdk_Rpc_Camera_SubscribeStorageRequest,
     callOptions: CallOptions? = nil,
-    handler: @escaping (Mavsdk_Rpc_Camera_StatusResponse) -> Void
-  ) -> ServerStreamingCall<Mavsdk_Rpc_Camera_SubscribeStatusRequest, Mavsdk_Rpc_Camera_StatusResponse> {
+    handler: @escaping (Mavsdk_Rpc_Camera_StorageResponse) -> Void
+  ) -> ServerStreamingCall<Mavsdk_Rpc_Camera_SubscribeStorageRequest, Mavsdk_Rpc_Camera_StorageResponse> {
     return self.makeServerStreamingCall(
-      path: "/mavsdk.rpc.camera.CameraService/SubscribeStatus",
+      path: "/mavsdk.rpc.camera.CameraService/SubscribeStorage",
       request: request,
       callOptions: callOptions ?? self.defaultCallOptions,
-      interceptors: self.interceptors?.makeSubscribeStatusInterceptors() ?? [],
+      interceptors: self.interceptors?.makeSubscribeStorageInterceptors() ?? [],
       handler: handler
     )
   }
@@ -621,8 +621,8 @@ internal protocol Mavsdk_Rpc_Camera_CameraServiceClientInterceptorFactoryProtoco
   /// - Returns: Interceptors to use when invoking 'subscribeMode'.
   func makeSubscribeModeInterceptors() -> [ClientInterceptor<Mavsdk_Rpc_Camera_SubscribeModeRequest, Mavsdk_Rpc_Camera_ModeResponse>]
 
-  /// - Returns: Interceptors to use when invoking 'subscribeInformation'.
-  func makeSubscribeInformationInterceptors() -> [ClientInterceptor<Mavsdk_Rpc_Camera_SubscribeInformationRequest, Mavsdk_Rpc_Camera_InformationResponse>]
+  /// - Returns: Interceptors to use when invoking 'subscribeCameraList'.
+  func makeSubscribeCameraListInterceptors() -> [ClientInterceptor<Mavsdk_Rpc_Camera_SubscribeCameraListRequest, Mavsdk_Rpc_Camera_CameraListResponse>]
 
   /// - Returns: Interceptors to use when invoking 'subscribeVideoStreamInfo'.
   func makeSubscribeVideoStreamInfoInterceptors() -> [ClientInterceptor<Mavsdk_Rpc_Camera_SubscribeVideoStreamInfoRequest, Mavsdk_Rpc_Camera_VideoStreamInfoResponse>]
@@ -630,8 +630,8 @@ internal protocol Mavsdk_Rpc_Camera_CameraServiceClientInterceptorFactoryProtoco
   /// - Returns: Interceptors to use when invoking 'subscribeCaptureInfo'.
   func makeSubscribeCaptureInfoInterceptors() -> [ClientInterceptor<Mavsdk_Rpc_Camera_SubscribeCaptureInfoRequest, Mavsdk_Rpc_Camera_CaptureInfoResponse>]
 
-  /// - Returns: Interceptors to use when invoking 'subscribeStatus'.
-  func makeSubscribeStatusInterceptors() -> [ClientInterceptor<Mavsdk_Rpc_Camera_SubscribeStatusRequest, Mavsdk_Rpc_Camera_StatusResponse>]
+  /// - Returns: Interceptors to use when invoking 'subscribeStorage'.
+  func makeSubscribeStorageInterceptors() -> [ClientInterceptor<Mavsdk_Rpc_Camera_SubscribeStorageRequest, Mavsdk_Rpc_Camera_StorageResponse>]
 
   /// - Returns: Interceptors to use when invoking 'subscribeCurrentSettings'.
   func makeSubscribeCurrentSettingsInterceptors() -> [ClientInterceptor<Mavsdk_Rpc_Camera_SubscribeCurrentSettingsRequest, Mavsdk_Rpc_Camera_CurrentSettingsResponse>]
@@ -733,7 +733,7 @@ internal protocol Mavsdk_Rpc_Camera_CameraServiceProvider: CallHandlerProvider {
 
   ///
   /// Subscribe to camera information updates.
-  func subscribeInformation(request: Mavsdk_Rpc_Camera_SubscribeInformationRequest, context: StreamingResponseCallContext<Mavsdk_Rpc_Camera_InformationResponse>) -> EventLoopFuture<GRPCStatus>
+  func subscribeCameraList(request: Mavsdk_Rpc_Camera_SubscribeCameraListRequest, context: StreamingResponseCallContext<Mavsdk_Rpc_Camera_CameraListResponse>) -> EventLoopFuture<GRPCStatus>
 
   ///
   /// Subscribe to video stream info updates.
@@ -745,7 +745,7 @@ internal protocol Mavsdk_Rpc_Camera_CameraServiceProvider: CallHandlerProvider {
 
   ///
   /// Subscribe to camera status updates.
-  func subscribeStatus(request: Mavsdk_Rpc_Camera_SubscribeStatusRequest, context: StreamingResponseCallContext<Mavsdk_Rpc_Camera_StatusResponse>) -> EventLoopFuture<GRPCStatus>
+  func subscribeStorage(request: Mavsdk_Rpc_Camera_SubscribeStorageRequest, context: StreamingResponseCallContext<Mavsdk_Rpc_Camera_StorageResponse>) -> EventLoopFuture<GRPCStatus>
 
   ///
   /// Get the list of current camera settings.
@@ -889,13 +889,13 @@ extension Mavsdk_Rpc_Camera_CameraServiceProvider {
         userFunction: self.subscribeMode(request:context:)
       )
 
-    case "SubscribeInformation":
+    case "SubscribeCameraList":
       return ServerStreamingServerHandler(
         context: context,
-        requestDeserializer: ProtobufDeserializer<Mavsdk_Rpc_Camera_SubscribeInformationRequest>(),
-        responseSerializer: ProtobufSerializer<Mavsdk_Rpc_Camera_InformationResponse>(),
-        interceptors: self.interceptors?.makeSubscribeInformationInterceptors() ?? [],
-        userFunction: self.subscribeInformation(request:context:)
+        requestDeserializer: ProtobufDeserializer<Mavsdk_Rpc_Camera_SubscribeCameraListRequest>(),
+        responseSerializer: ProtobufSerializer<Mavsdk_Rpc_Camera_CameraListResponse>(),
+        interceptors: self.interceptors?.makeSubscribeCameraListInterceptors() ?? [],
+        userFunction: self.subscribeCameraList(request:context:)
       )
 
     case "SubscribeVideoStreamInfo":
@@ -916,13 +916,13 @@ extension Mavsdk_Rpc_Camera_CameraServiceProvider {
         userFunction: self.subscribeCaptureInfo(request:context:)
       )
 
-    case "SubscribeStatus":
+    case "SubscribeStorage":
       return ServerStreamingServerHandler(
         context: context,
-        requestDeserializer: ProtobufDeserializer<Mavsdk_Rpc_Camera_SubscribeStatusRequest>(),
-        responseSerializer: ProtobufSerializer<Mavsdk_Rpc_Camera_StatusResponse>(),
-        interceptors: self.interceptors?.makeSubscribeStatusInterceptors() ?? [],
-        userFunction: self.subscribeStatus(request:context:)
+        requestDeserializer: ProtobufDeserializer<Mavsdk_Rpc_Camera_SubscribeStorageRequest>(),
+        responseSerializer: ProtobufSerializer<Mavsdk_Rpc_Camera_StorageResponse>(),
+        interceptors: self.interceptors?.makeSubscribeStorageInterceptors() ?? [],
+        userFunction: self.subscribeStorage(request:context:)
       )
 
     case "SubscribeCurrentSettings":
@@ -1031,9 +1031,9 @@ internal protocol Mavsdk_Rpc_Camera_CameraServiceServerInterceptorFactoryProtoco
   ///   Defaults to calling `self.makeInterceptors()`.
   func makeSubscribeModeInterceptors() -> [ServerInterceptor<Mavsdk_Rpc_Camera_SubscribeModeRequest, Mavsdk_Rpc_Camera_ModeResponse>]
 
-  /// - Returns: Interceptors to use when handling 'subscribeInformation'.
+  /// - Returns: Interceptors to use when handling 'subscribeCameraList'.
   ///   Defaults to calling `self.makeInterceptors()`.
-  func makeSubscribeInformationInterceptors() -> [ServerInterceptor<Mavsdk_Rpc_Camera_SubscribeInformationRequest, Mavsdk_Rpc_Camera_InformationResponse>]
+  func makeSubscribeCameraListInterceptors() -> [ServerInterceptor<Mavsdk_Rpc_Camera_SubscribeCameraListRequest, Mavsdk_Rpc_Camera_CameraListResponse>]
 
   /// - Returns: Interceptors to use when handling 'subscribeVideoStreamInfo'.
   ///   Defaults to calling `self.makeInterceptors()`.
@@ -1043,9 +1043,9 @@ internal protocol Mavsdk_Rpc_Camera_CameraServiceServerInterceptorFactoryProtoco
   ///   Defaults to calling `self.makeInterceptors()`.
   func makeSubscribeCaptureInfoInterceptors() -> [ServerInterceptor<Mavsdk_Rpc_Camera_SubscribeCaptureInfoRequest, Mavsdk_Rpc_Camera_CaptureInfoResponse>]
 
-  /// - Returns: Interceptors to use when handling 'subscribeStatus'.
+  /// - Returns: Interceptors to use when handling 'subscribeStorage'.
   ///   Defaults to calling `self.makeInterceptors()`.
-  func makeSubscribeStatusInterceptors() -> [ServerInterceptor<Mavsdk_Rpc_Camera_SubscribeStatusRequest, Mavsdk_Rpc_Camera_StatusResponse>]
+  func makeSubscribeStorageInterceptors() -> [ServerInterceptor<Mavsdk_Rpc_Camera_SubscribeStorageRequest, Mavsdk_Rpc_Camera_StorageResponse>]
 
   /// - Returns: Interceptors to use when handling 'subscribeCurrentSettings'.
   ///   Defaults to calling `self.makeInterceptors()`.

@@ -195,6 +195,29 @@ public class Transponder {
     }
 
 
+    /// Reference used to interpret a reported altitude.
+    public enum AdsbAltitudeType: Equatable {
+        case pressureQnh
+        case geometric
+        case UNRECOGNIZED(Int)
+
+        internal var rpcAdsbAltitudeType: Mavsdk_Rpc_Transponder_AdsbAltitudeType {
+            switch self {
+            case .pressureQnh: return .pressureQnh
+            case .geometric: return .geometric
+            case .UNRECOGNIZED(let value): return .UNRECOGNIZED(value)
+            }
+        }
+
+        internal static func translateFromRpc(_ value: Mavsdk_Rpc_Transponder_AdsbAltitudeType) -> Self {
+            switch value {
+            case .pressureQnh: return .pressureQnh
+            case .geometric: return .geometric
+            case .UNRECOGNIZED(let value): return .UNRECOGNIZED(value)
+            }
+        }
+    }
+
     /**
      ADSB Vehicle type.
      */
@@ -202,6 +225,7 @@ public class Transponder {
         public let icaoAddress: UInt32
         public let latitudeDeg: Double
         public let longitudeDeg: Double
+        public let altitudeType: AdsbAltitudeType
         public let absoluteAltitudeM: Float
         public let headingDeg: Float
         public let horizontalVelocityMS: Float
@@ -225,7 +249,7 @@ public class Transponder {
             
             - longitudeDeg:  Longitude in degrees (range: -180 to +180).
             
-            - absoluteAltitudeM:  Altitude AMSL (above mean sea level) in metres
+            - absoluteAltitudeM: Altitude in metres. This initializer uses the legacy pressure reference.
             
             - headingDeg:  Course over ground, in degrees
             
@@ -244,9 +268,19 @@ public class Transponder {
          
          */
         public init(icaoAddress: UInt32, latitudeDeg: Double, longitudeDeg: Double, absoluteAltitudeM: Float, headingDeg: Float, horizontalVelocityMS: Float, verticalVelocityMS: Float, callsign: String, emitterType: AdsbEmitterType, squawk: UInt32, tslcS: UInt32) {
+            self.init(
+                icaoAddress: icaoAddress, latitudeDeg: latitudeDeg, longitudeDeg: longitudeDeg,
+                altitudeType: .pressureQnh, absoluteAltitudeM: absoluteAltitudeM, headingDeg: headingDeg,
+                horizontalVelocityMS: horizontalVelocityMS, verticalVelocityMS: verticalVelocityMS,
+                callsign: callsign, emitterType: emitterType, squawk: squawk, tslcS: tslcS
+            )
+        }
+
+        public init(icaoAddress: UInt32, latitudeDeg: Double, longitudeDeg: Double, altitudeType: AdsbAltitudeType, absoluteAltitudeM: Float, headingDeg: Float, horizontalVelocityMS: Float, verticalVelocityMS: Float, callsign: String, emitterType: AdsbEmitterType, squawk: UInt32, tslcS: UInt32) {
             self.icaoAddress = icaoAddress
             self.latitudeDeg = latitudeDeg
             self.longitudeDeg = longitudeDeg
+            self.altitudeType = altitudeType
             self.absoluteAltitudeM = absoluteAltitudeM
             self.headingDeg = headingDeg
             self.horizontalVelocityMS = horizontalVelocityMS
@@ -276,6 +310,7 @@ public class Transponder {
             
             
                 
+            rpcAdsbVehicle.altitudeType = altitudeType.rpcAdsbAltitudeType
             rpcAdsbVehicle.absoluteAltitudeM = absoluteAltitudeM
                 
             
@@ -319,13 +354,14 @@ public class Transponder {
         }
 
         internal static func translateFromRpc(_ rpcAdsbVehicle: Mavsdk_Rpc_Transponder_AdsbVehicle) -> AdsbVehicle {
-            return AdsbVehicle(icaoAddress: rpcAdsbVehicle.icaoAddress, latitudeDeg: rpcAdsbVehicle.latitudeDeg, longitudeDeg: rpcAdsbVehicle.longitudeDeg, absoluteAltitudeM: rpcAdsbVehicle.absoluteAltitudeM, headingDeg: rpcAdsbVehicle.headingDeg, horizontalVelocityMS: rpcAdsbVehicle.horizontalVelocityMS, verticalVelocityMS: rpcAdsbVehicle.verticalVelocityMS, callsign: rpcAdsbVehicle.callsign, emitterType: AdsbEmitterType.translateFromRpc(rpcAdsbVehicle.emitterType), squawk: rpcAdsbVehicle.squawk, tslcS: rpcAdsbVehicle.tslcS)
+            return AdsbVehicle(icaoAddress: rpcAdsbVehicle.icaoAddress, latitudeDeg: rpcAdsbVehicle.latitudeDeg, longitudeDeg: rpcAdsbVehicle.longitudeDeg, altitudeType: AdsbAltitudeType.translateFromRpc(rpcAdsbVehicle.altitudeType), absoluteAltitudeM: rpcAdsbVehicle.absoluteAltitudeM, headingDeg: rpcAdsbVehicle.headingDeg, horizontalVelocityMS: rpcAdsbVehicle.horizontalVelocityMS, verticalVelocityMS: rpcAdsbVehicle.verticalVelocityMS, callsign: rpcAdsbVehicle.callsign, emitterType: AdsbEmitterType.translateFromRpc(rpcAdsbVehicle.emitterType), squawk: rpcAdsbVehicle.squawk, tslcS: rpcAdsbVehicle.tslcS)
         }
 
         public static func == (lhs: AdsbVehicle, rhs: AdsbVehicle) -> Bool {
             return lhs.icaoAddress == rhs.icaoAddress
                 && lhs.latitudeDeg == rhs.latitudeDeg
                 && lhs.longitudeDeg == rhs.longitudeDeg
+                && lhs.altitudeType == rhs.altitudeType
                 && lhs.absoluteAltitudeM == rhs.absoluteAltitudeM
                 && lhs.headingDeg == rhs.headingDeg
                 && lhs.horizontalVelocityMS == rhs.horizontalVelocityMS

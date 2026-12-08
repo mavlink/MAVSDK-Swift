@@ -284,7 +284,7 @@ public class Param {
         /**
          Possible results returned for param requests.
          */
-        public enum Result: Equatable {
+        public enum Result: Equatable, CustomStringConvertible {
             ///  Unknown result.
             case unknown
             ///  Request succeeded.
@@ -301,7 +301,18 @@ public class Param {
             case noSystem
             ///  Param value too long (> 128).
             case paramValueTooLong
+            public static var failed: Self { .UNRECOGNIZED(8) }
+            public static var doesNotExist: Self { .UNRECOGNIZED(9) }
+            public static var valueOutOfRange: Self { .UNRECOGNIZED(10) }
+            public static var permissionDenied: Self { .UNRECOGNIZED(11) }
+            public static var componentNotFound: Self { .UNRECOGNIZED(12) }
+            public static var readOnly: Self { .UNRECOGNIZED(13) }
+            public static var typeUnsupported: Self { .UNRECOGNIZED(14) }
+            public static var typeMismatch: Self { .UNRECOGNIZED(15) }
+            public static var readFail: Self { .UNRECOGNIZED(16) }
             case UNRECOGNIZED(Int)
+
+            public var description: String { String(describing: rpcResult) }
 
             internal var rpcResult: Mavsdk_Rpc_Param_ParamResult.Result {
                 switch self {
@@ -322,7 +333,7 @@ public class Param {
                 case .paramValueTooLong:
                     return .paramValueTooLong
                 case .UNRECOGNIZED(let i):
-                    return .UNRECOGNIZED(i)
+                    return .init(rawValue: i) ?? .UNRECOGNIZED(i)
                 }
             }
 
@@ -344,6 +355,24 @@ public class Param {
                     return .noSystem
                 case .paramValueTooLong:
                     return .paramValueTooLong
+                case .failed:
+                    return .failed
+                case .doesNotExist:
+                    return .doesNotExist
+                case .valueOutOfRange:
+                    return .valueOutOfRange
+                case .permissionDenied:
+                    return .permissionDenied
+                case .componentNotFound:
+                    return .componentNotFound
+                case .readOnly:
+                    return .readOnly
+                case .typeUnsupported:
+                    return .typeUnsupported
+                case .typeMismatch:
+                    return .typeMismatch
+                case .readFail:
+                    return .readFail
                 case .UNRECOGNIZED(let i):
                     return .UNRECOGNIZED(i)
                 }
@@ -404,35 +433,9 @@ public class Param {
      
      */
     public func getParamInt(name: String) -> Single<Int32> {
-        return Single<Int32>.create { single in
-            var request = Mavsdk_Rpc_Param_GetParamIntRequest()
-
-            
-                
-            request.name = name
-                
-            
-
-            do {
-                let response = self.service.getParamInt(request)
-
-                
-                let result = try response.response.wait().paramResult
-                if (result.result != Mavsdk_Rpc_Param_ParamResult.Result.success) {
-                    single(.failure(ParamError(code: ParamResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-
-                    return Disposables.create()
-                }
-                
-
-    	    let value = try response.response.wait().value
-                
-                single(.success(value))
-            } catch {
-                single(.failure(error))
-            }
-
-            return Disposables.create()
+        readReply(start: { self.service.getParamInt(.with { $0.name = name }) }) { reply in
+            try Self.checkReadResult(reply.paramResult, present: reply.hasParamResult)
+            return reply.value
         }
     }
 
@@ -488,35 +491,9 @@ public class Param {
      
      */
     public func getParamFloat(name: String) -> Single<Float> {
-        return Single<Float>.create { single in
-            var request = Mavsdk_Rpc_Param_GetParamFloatRequest()
-
-            
-                
-            request.name = name
-                
-            
-
-            do {
-                let response = self.service.getParamFloat(request)
-
-                
-                let result = try response.response.wait().paramResult
-                if (result.result != Mavsdk_Rpc_Param_ParamResult.Result.success) {
-                    single(.failure(ParamError(code: ParamResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-
-                    return Disposables.create()
-                }
-                
-
-    	    let value = try response.response.wait().value
-                
-                single(.success(value))
-            } catch {
-                single(.failure(error))
-            }
-
-            return Disposables.create()
+        readReply(start: { self.service.getParamFloat(.with { $0.name = name }) }) { reply in
+            try Self.checkReadResult(reply.paramResult, present: reply.hasParamResult)
+            return reply.value
         }
     }
 
@@ -572,35 +549,9 @@ public class Param {
      
      */
     public func getParamCustom(name: String) -> Single<String> {
-        return Single<String>.create { single in
-            var request = Mavsdk_Rpc_Param_GetParamCustomRequest()
-
-            
-                
-            request.name = name
-                
-            
-
-            do {
-                let response = self.service.getParamCustom(request)
-
-                
-                let result = try response.response.wait().paramResult
-                if (result.result != Mavsdk_Rpc_Param_ParamResult.Result.success) {
-                    single(.failure(ParamError(code: ParamResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-
-                    return Disposables.create()
-                }
-                
-
-    	    let value = try response.response.wait().value
-                
-                single(.success(value))
-            } catch {
-                single(.failure(error))
-            }
-
-            return Disposables.create()
+        readReply(start: { self.service.getParamCustom(.with { $0.name = name }) }) { reply in
+            try Self.checkReadResult(reply.paramResult, present: reply.hasParamResult)
+            return reply.value
         }
     }
 
@@ -653,25 +604,29 @@ public class Param {
      
      */
     public func getAllParams() -> Single<AllParams> {
-        return Single<AllParams>.create { single in
-            let request = Mavsdk_Rpc_Param_GetAllParamsRequest()
+        readReply(start: { self.service.getAllParams(.init()) }) { reply in
+            guard reply.hasParams else { throw RuntimeParamError("Missing parameter list payload") }
+            return AllParams.translateFromRpc(reply.params)
+        }
+    }
 
-            
+    private static func checkReadResult(_ result: Mavsdk_Rpc_Param_ParamResult, present: Bool) throws {
+        guard present else { throw RuntimeParamError("Missing parameter result") }
+        guard result.result == .success else {
+            throw ParamError(code: ParamResult.Result.translateFromRpc(result.result), description: result.resultStr)
+        }
+    }
 
-            do {
-                let response = self.service.getAllParams(request)
-
-                
-
-    	    
-                    let params = try AllParams.translateFromRpc(response.response.wait().params)
-                
-                single(.success(params))
-            } catch {
-                single(.failure(error))
+    private func readReply<Request, Reply, Value>(
+        start: @escaping () -> UnaryCall<Request, Reply>,
+        decode: @escaping (Reply) throws -> Value
+    ) -> Single<Value> {
+        Single.create { single in
+            let call = start()
+            call.response.whenComplete { outcome in
+                single(outcome.flatMap { reply in Result { try decode(reply) } })
             }
-
-            return Disposables.create()
+            return Disposables.create { call.cancel(promise: nil) }
         }
     }
 }

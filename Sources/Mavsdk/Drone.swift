@@ -10,6 +10,7 @@ public class Drone {
     public var calibration: Calibration!
     public var camera: Camera!
     public var core: Core!
+    public private(set) var componentMetadata: ComponentMetadata?
     public var failure: Failure!
     public var followMe: FollowMe!
     public var ftp: Ftp!
@@ -17,6 +18,7 @@ public class Drone {
     public var gimbal: Gimbal!
     public var info: Info!
     public var logFiles: LogFiles!
+    public private(set) var logStreaming: LogStreaming?
     public var manualControl: ManualControl!
     public var mission: Mission!
     public var missionRaw: MissionRaw!
@@ -79,6 +81,7 @@ public class Drone {
         self.calibration = Calibration(address: address, port: port, scheduler: scheduler)
         self.camera = Camera(address: address, port: port, scheduler: scheduler)
         self.core = Core(address: address, port: port, scheduler: scheduler)
+        self.componentMetadata = ComponentMetadata(address: address, port: port, scheduler: scheduler)
         self.failure = Failure(address: address, port: port, scheduler: scheduler)
         self.followMe = FollowMe(address: address, port: port, scheduler: scheduler)
         self.ftp = Ftp(address: address, port: port, scheduler: scheduler)
@@ -86,6 +89,7 @@ public class Drone {
         self.gimbal = Gimbal(address: address, port: port, scheduler: scheduler)
         self.info = Info(address: address, port: port, scheduler: scheduler)
         self.logFiles = LogFiles(address: address, port: port, scheduler: scheduler)
+        self.logStreaming = LogStreaming(address: address, port: port, scheduler: scheduler)
         self.manualControl = ManualControl(address: address, port: port, scheduler: scheduler)
         self.mission = Mission(address: address, port: port, scheduler: scheduler)
         self.missionRaw = MissionRaw(address: address, port: port, scheduler: scheduler)
@@ -102,5 +106,7 @@ public class Drone {
     public func disconnect() {
         mavsdkServer?.stop()
         mavsdkServer = nil
+        componentMetadata = nil
+        logStreaming = nil
     }
 }

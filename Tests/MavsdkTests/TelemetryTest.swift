@@ -14,6 +14,8 @@ class TelemetryTest: XCTestCase {
   var sut: Telemetry!
   var eventLoopGroup: MultiThreadedEventLoopGroup!
   var service: Mavsdk_Rpc_Telemetry_TelemetryServiceClient!
+  var channel: ClientConnection!
+  var subscription: Disposable?
   var scheduler: TestScheduler!
 
 
@@ -23,20 +25,25 @@ class TelemetryTest: XCTestCase {
     try super.setUpWithError()
     self.eventLoopGroup = MultiThreadedEventLoopGroup(numberOfThreads: 1)
 
-    let configuration = ClientConnection.Configuration(
-      target: .hostAndPort("0.0.0.0", 0),
+    let configuration = ClientConnection.Configuration.default(
+      target: .hostAndPort("127.0.0.1", 0),
       eventLoopGroup: self.eventLoopGroup
     )
 
-    let channel = ClientConnection(configuration: configuration)
+    self.channel = ClientConnection(configuration: configuration)
     self.service = Mavsdk_Rpc_Telemetry_TelemetryServiceClient(channel: channel)
     self.scheduler = TestScheduler(initialClock: 0)
     self.sut = Telemetry(service: service, scheduler: scheduler, eventLoopGroup: eventLoopGroup)
   }
 
   override func tearDownWithError() throws {
+    self.subscription?.dispose()
+    self.subscription = nil
     self.sut = nil
-    try self.eventLoopGroup.syncShutdownGracefully()
+    self.service = nil
+    defer { try? self.eventLoopGroup.syncShutdownGracefully() }
+    try self.channel.close().wait()
+    self.channel = nil
     try super.tearDownWithError()
   }
 
@@ -51,7 +58,7 @@ class TelemetryTest: XCTestCase {
   func testPositionObservableEmitsNothingWhenNoEvent() {
     // Given
     let observer = scheduler.createObserver(Telemetry.Position.self)
-    _ = sut.position.subscribe(observer)
+    subscription = sut.position.subscribe(observer)
 
     // When
     scheduler.start()

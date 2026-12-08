@@ -564,6 +564,11 @@ struct Mavsdk_Rpc_ActionServer_GetAllowableFlightModesResponse {
 /// State to check if the vehicle can transition to
 /// respective flightmodes
 struct Mavsdk_Rpc_ActionServer_AllowableFlightModes {
+  var canAutoRtlMode: Bool = false
+  var canAutoTakeoffMode: Bool = false
+  var canAutoLandMode: Bool = false
+  var canAutoLoiterMode: Bool = false
+
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -1558,6 +1563,10 @@ extension Mavsdk_Rpc_ActionServer_AllowableFlightModes: SwiftProtobuf.Message, S
     1: .standard(proto: "can_auto_mode"),
     2: .standard(proto: "can_guided_mode"),
     3: .standard(proto: "can_stabilize_mode"),
+    4: .standard(proto: "can_auto_rtl_mode"),
+    5: .standard(proto: "can_auto_takeoff_mode"),
+    6: .standard(proto: "can_auto_land_mode"),
+    7: .standard(proto: "can_auto_loiter_mode"),
   ]
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -1569,6 +1578,10 @@ extension Mavsdk_Rpc_ActionServer_AllowableFlightModes: SwiftProtobuf.Message, S
       case 1: try { try decoder.decodeSingularBoolField(value: &self.canAutoMode) }()
       case 2: try { try decoder.decodeSingularBoolField(value: &self.canGuidedMode) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.canStabilizeMode) }()
+      case 4: try decoder.decodeSingularBoolField(value: &self.canAutoRtlMode)
+      case 5: try decoder.decodeSingularBoolField(value: &self.canAutoTakeoffMode)
+      case 6: try decoder.decodeSingularBoolField(value: &self.canAutoLandMode)
+      case 7: try decoder.decodeSingularBoolField(value: &self.canAutoLoiterMode)
       default: break
       }
     }
@@ -1584,6 +1597,10 @@ extension Mavsdk_Rpc_ActionServer_AllowableFlightModes: SwiftProtobuf.Message, S
     if self.canStabilizeMode != false {
       try visitor.visitSingularBoolField(value: self.canStabilizeMode, fieldNumber: 3)
     }
+    if self.canAutoRtlMode { try visitor.visitSingularBoolField(value: self.canAutoRtlMode, fieldNumber: 4) }
+    if self.canAutoTakeoffMode { try visitor.visitSingularBoolField(value: self.canAutoTakeoffMode, fieldNumber: 5) }
+    if self.canAutoLandMode { try visitor.visitSingularBoolField(value: self.canAutoLandMode, fieldNumber: 6) }
+    if self.canAutoLoiterMode { try visitor.visitSingularBoolField(value: self.canAutoLoiterMode, fieldNumber: 7) }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1591,6 +1608,10 @@ extension Mavsdk_Rpc_ActionServer_AllowableFlightModes: SwiftProtobuf.Message, S
     if lhs.canAutoMode != rhs.canAutoMode {return false}
     if lhs.canGuidedMode != rhs.canGuidedMode {return false}
     if lhs.canStabilizeMode != rhs.canStabilizeMode {return false}
+    if lhs.canAutoRtlMode != rhs.canAutoRtlMode {return false}
+    if lhs.canAutoTakeoffMode != rhs.canAutoTakeoffMode {return false}
+    if lhs.canAutoLandMode != rhs.canAutoLandMode {return false}
+    if lhs.canAutoLoiterMode != rhs.canAutoLoiterMode {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

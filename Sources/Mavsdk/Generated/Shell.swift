@@ -172,33 +172,9 @@ public class Shell {
      - Parameter command: The command line to send
      
      */
+    @available(*, deprecated, message: "The legacy shell request does not identify a v4 shell device.")
     public func send(command: String) -> Completable {
-        return Completable.create { completable in
-            var request = Mavsdk_Rpc_Shell_SendRequest()
-
-            
-                
-            request.command = command
-                
-            
-
-            do {
-                
-                let response = self.service.send(request)
-
-                let result = try response.response.wait().shellResult
-                if (result.result == Mavsdk_Rpc_Shell_ShellResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(ShellError(code: ShellResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
-            }
-
-            return Disposables.create()
-        }
+        .error(IncompatibleV4WireAPI(api: "Shell.send"))
     }
 
 
@@ -207,38 +183,6 @@ public class Shell {
 
      This subscription needs to be made before a command line is sent, otherwise, no response will be sent.
      */
-    public lazy var receive: Observable<String> = createReceiveObservable()
-
-
-
-    private func createReceiveObservable() -> Observable<String> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Shell_SubscribeReceiveRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeReceive(request, handler: { (response) in
-
-                
-                     
-                let receive = response.data
-                    
-                
-
-                
-                observer.onNext(receive)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeShellError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
-    }
+    @available(*, deprecated, message: "The legacy shell response does not match the v4 endpoint.")
+    public lazy var receive: Observable<String> = .error(IncompatibleV4WireAPI(api: "Shell.receive"))
 }

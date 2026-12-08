@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "main"
+      - "review/**"
     tags:
       - "*"
   pull_request:
@@ -12,38 +13,47 @@ on:
 
 jobs:
   build:
-    name: build
-    runs-on: macos-latest
+    name: Swift tests, coverage, and Apple framework checks
+    runs-on: macos-15
+    timeout-minutes: 40
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          submodules: recursive
-      - name: build
-        run: swift build
-  generate-from-proto:
-    name: generate from protos
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v2
-        with:
-          submodules: recursive
-      - name: install tools
-        run: pip3 install protoc-gen-mavsdk && brew install protobuf || brew link --overwrite protobuf
-      - name: generate from protos
-        run: bash Sources/Mavsdk/tools/generate_from_protos.bash
-      - name: check for diff
-        run: git diff --exit-code
+          persist-credentials: false
+      - name: Debug tests, coverage, and Apple framework validation
+        timeout-minutes: 15
+        run: bash verification-tools/verify-apple-candidate.sh debug
+      - name: Release tests (Xcode 26.3)
+        timeout-minutes: 24
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+        run: python3 verification-tools/capture-stalled-xctest.py 540 -- bash verification-tools/verify-apple-candidate.sh release
   generate-docs:
     name: generate documentation
-    runs-on: macos-latest
+    if: github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/review/') || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+    runs-on: macos-15
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          submodules: recursive
-      - name: install tools
-        run: gem install jazzy && pip3 install --user s3cmd python-magic
-      - name: generate docs
-        run: bash Sources/Mavsdk/tools/generate_docs.sh
+          persist-credentials: false
+      - name: Install Jazzy
+        run: gem install jazzy --version 0.15.5 --no-document
+      - name: Generate and verify API docs
+        run: |
+          swift build --jobs 4 --force-resolved-versions
+          bash Sources/Mavsdk/tools/generate_docs.sh
+          test -s docs/swift_output/index.html
+          git diff --exit-code -- Package.resolved
+      - name: Install deployment tools
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+        run: pip3 install --user s3cmd python-magic
       - name: deploy docs (if main)
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}

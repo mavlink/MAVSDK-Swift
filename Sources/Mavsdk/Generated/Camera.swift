@@ -7,15 +7,57 @@ import NIO
  Can be used to manage cameras that implement the MAVLink
  Camera Protocol: https://mavlink.io/en/protocol/camera.html.
 
- Currently only a single camera is supported.
- When multiple cameras are supported the plugin will need to be
- instantiated separately for every camera and the camera selected using
- `select_camera`.
+ Component-aware overloads accept a MAVLink camera component ID.
+ The legacy command overloads default to the standard primary camera (100) and honor a locally selected camera index.
+ Other legacy camera operations must be checked individually for v4 compatibility.
  */
 public class Camera {
     private let service: Mavsdk_Rpc_Camera_CameraServiceClient
     private let scheduler: SchedulerType
     private let clientEventLoopGroup: EventLoopGroup
+    private static let primaryCameraComponentID: Int32 = 100
+    private let cameraSelectionLock = NSLock()
+    private var cameraSelection: Int32?
+
+    private var selectedCameraComponentID: Int32? {
+        cameraSelectionLock.lock()
+        defer { cameraSelectionLock.unlock() }
+        return cameraSelection
+    }
+
+    private var commandCameraComponentID: Int32 {
+        selectedCameraComponentID ?? Self.primaryCameraComponentID
+    }
+
+    private static func invalidComponentID(_ id: Int32) -> CameraError? {
+        guard (1...255).contains(id) else {
+            return CameraError(code: .wrongArgument, description: "Camera component ID must be in 1...255.")
+        }
+        return nil
+    }
+
+    private func checkedUnary<Request, Reply, Value>(
+        _ start: @escaping (CallOptions) -> UnaryCall<Request, Reply>,
+        result: @escaping (Reply) -> Mavsdk_Rpc_Camera_CameraResult?,
+        decode: @escaping (Reply) throws -> Value
+    ) -> Single<Value> {
+        Single.create { receiver in
+            let call = start(CallOptions(timeLimit: .timeout(.seconds(15))))
+            call.response.whenComplete { response in
+                receiver(response.flatMap { reply in
+                    guard let raw = result(reply) else {
+                        return .failure(RuntimeCameraError("Missing camera result"))
+                    }
+                    let translated = CameraResult.translateFromRpc(raw)
+                    guard translated.result == .success else {
+                        return .failure(CameraError(code: translated.result, description: translated.resultStr))
+                    }
+                    return Result { try decode(reply) }
+                })
+            }
+            return Disposables.create { call.cancel(promise: nil) }
+        }
+    }
 
     /**
      Initializes a new `Camera` plugin.
@@ -482,6 +524,7 @@ public class Camera {
      Information about a picture just captured.
      */
     public struct CaptureInfo: Equatable {
+        public let componentID: Int32
         public let position: Position
         public let attitudeQuaternion: Quaternion
         public let attitudeEulerAngle: EulerAngle
@@ -515,6 +558,13 @@ public class Camera {
          
          */
         public init(position: Position, attitudeQuaternion: Quaternion, attitudeEulerAngle: EulerAngle, timeUtcUs: UInt64, isSuccess: Bool, index: Int32, fileURL: String) {
+            self.init(componentID: 0, position: position, attitudeQuaternion: attitudeQuaternion,
+                      attitudeEulerAngle: attitudeEulerAngle, timeUtcUs: timeUtcUs,
+                      isSuccess: isSuccess, index: index, fileURL: fileURL)
+        }
+
+        public init(componentID: Int32, position: Position, attitudeQuaternion: Quaternion, attitudeEulerAngle: EulerAngle, timeUtcUs: UInt64, isSuccess: Bool, index: Int32, fileURL: String) {
+            self.componentID = componentID
             self.position = position
             self.attitudeQuaternion = attitudeQuaternion
             self.attitudeEulerAngle = attitudeEulerAngle
@@ -528,6 +578,7 @@ public class Camera {
             var rpcCaptureInfo = Mavsdk_Rpc_Camera_CaptureInfo()
             
                 
+            rpcCaptureInfo.componentID = componentID
             rpcCaptureInfo.position = position.rpcPosition
                 
             
@@ -566,11 +617,12 @@ public class Camera {
         }
 
         internal static func translateFromRpc(_ rpcCaptureInfo: Mavsdk_Rpc_Camera_CaptureInfo) -> CaptureInfo {
-            return CaptureInfo(position: Position.translateFromRpc(rpcCaptureInfo.position), attitudeQuaternion: Quaternion.translateFromRpc(rpcCaptureInfo.attitudeQuaternion), attitudeEulerAngle: EulerAngle.translateFromRpc(rpcCaptureInfo.attitudeEulerAngle), timeUtcUs: rpcCaptureInfo.timeUtcUs, isSuccess: rpcCaptureInfo.isSuccess, index: rpcCaptureInfo.index, fileURL: rpcCaptureInfo.fileURL)
+            return CaptureInfo(componentID: rpcCaptureInfo.componentID, position: Position.translateFromRpc(rpcCaptureInfo.position), attitudeQuaternion: Quaternion.translateFromRpc(rpcCaptureInfo.attitudeQuaternion), attitudeEulerAngle: EulerAngle.translateFromRpc(rpcCaptureInfo.attitudeEulerAngle), timeUtcUs: rpcCaptureInfo.timeUtcUs, isSuccess: rpcCaptureInfo.isSuccess, index: rpcCaptureInfo.index, fileURL: rpcCaptureInfo.fileURL)
         }
 
         public static func == (lhs: CaptureInfo, rhs: CaptureInfo) -> Bool {
-            return lhs.position == rhs.position
+            return lhs.componentID == rhs.componentID
+                && lhs.position == rhs.position
                 && lhs.attitudeQuaternion == rhs.attitudeQuaternion
                 && lhs.attitudeEulerAngle == rhs.attitudeEulerAngle
                 && lhs.timeUtcUs == rhs.timeUtcUs
@@ -686,6 +738,7 @@ public class Camera {
      Information about the video stream.
      */
     public struct VideoStreamInfo: Equatable {
+        public let streamID: Int32
         public let settings: VideoStreamSettings
         public let status: VideoStreamStatus
         public let spectrum: VideoStreamSpectrum
@@ -783,6 +836,11 @@ public class Camera {
          
          */
         public init(settings: VideoStreamSettings, status: VideoStreamStatus, spectrum: VideoStreamSpectrum) {
+            self.init(streamID: 0, settings: settings, status: status, spectrum: spectrum)
+        }
+
+        public init(streamID: Int32, settings: VideoStreamSettings, status: VideoStreamStatus, spectrum: VideoStreamSpectrum) {
+            self.streamID = streamID
             self.settings = settings
             self.status = status
             self.spectrum = spectrum
@@ -792,6 +850,7 @@ public class Camera {
             var rpcVideoStreamInfo = Mavsdk_Rpc_Camera_VideoStreamInfo()
             
                 
+            rpcVideoStreamInfo.streamID = streamID
             rpcVideoStreamInfo.settings = settings.rpcVideoStreamSettings
                 
             
@@ -810,11 +869,12 @@ public class Camera {
         }
 
         internal static func translateFromRpc(_ rpcVideoStreamInfo: Mavsdk_Rpc_Camera_VideoStreamInfo) -> VideoStreamInfo {
-            return VideoStreamInfo(settings: VideoStreamSettings.translateFromRpc(rpcVideoStreamInfo.settings), status: VideoStreamStatus.translateFromRpc(rpcVideoStreamInfo.status), spectrum: VideoStreamSpectrum.translateFromRpc(rpcVideoStreamInfo.spectrum))
+            return VideoStreamInfo(streamID: rpcVideoStreamInfo.streamID, settings: VideoStreamSettings.translateFromRpc(rpcVideoStreamInfo.settings), status: VideoStreamStatus.translateFromRpc(rpcVideoStreamInfo.status), spectrum: VideoStreamSpectrum.translateFromRpc(rpcVideoStreamInfo.spectrum))
         }
 
         public static func == (lhs: VideoStreamInfo, rhs: VideoStreamInfo) -> Bool {
-            return lhs.settings == rhs.settings
+            return lhs.streamID == rhs.streamID
+                && lhs.settings == rhs.settings
                 && lhs.status == rhs.status
                 && lhs.spectrum == rhs.spectrum
         }
@@ -824,6 +884,7 @@ public class Camera {
      Information about the camera status.
      */
     public struct Status: Equatable {
+        public let componentID: Int32
         public let videoOn: Bool
         public let photoIntervalOn: Bool
         public let usedStorageMib: Float
@@ -852,7 +913,7 @@ public class Camera {
             case notSupported
             case UNRECOGNIZED(Int)
 
-            internal var rpcStorageStatus: Mavsdk_Rpc_Camera_Status.StorageStatus {
+            internal var rpcStorageStatus: Mavsdk_Rpc_Camera_Storage.StorageStatus {
                 switch self {
                 case .notAvailable:
                     return .notAvailable
@@ -867,7 +928,7 @@ public class Camera {
                 }
             }
 
-            internal static func translateFromRpc(_ rpcStorageStatus: Mavsdk_Rpc_Camera_Status.StorageStatus) -> StorageStatus {
+            internal static func translateFromRpc(_ rpcStorageStatus: Mavsdk_Rpc_Camera_Storage.StorageStatus) -> StorageStatus {
                 switch rpcStorageStatus {
                 case .notAvailable:
                     return .notAvailable
@@ -903,7 +964,7 @@ public class Camera {
             case other
             case UNRECOGNIZED(Int)
 
-            internal var rpcStorageType: Mavsdk_Rpc_Camera_Status.StorageType {
+            internal var rpcStorageType: Mavsdk_Rpc_Camera_Storage.StorageType {
                 switch self {
                 case .unknown:
                     return .unknown
@@ -922,7 +983,7 @@ public class Camera {
                 }
             }
 
-            internal static func translateFromRpc(_ rpcStorageType: Mavsdk_Rpc_Camera_Status.StorageType) -> StorageType {
+            internal static func translateFromRpc(_ rpcStorageType: Mavsdk_Rpc_Camera_Storage.StorageType) -> StorageType {
                 switch rpcStorageType {
                 case .unknown:
                     return .unknown
@@ -972,6 +1033,11 @@ public class Camera {
          
          */
         public init(videoOn: Bool, photoIntervalOn: Bool, usedStorageMib: Float, availableStorageMib: Float, totalStorageMib: Float, recordingTimeS: Float, mediaFolderName: String, storageStatus: StorageStatus, storageID: UInt32, storageType: StorageType) {
+            self.init(componentID: 0, videoOn: videoOn, photoIntervalOn: photoIntervalOn, usedStorageMib: usedStorageMib, availableStorageMib: availableStorageMib, totalStorageMib: totalStorageMib, recordingTimeS: recordingTimeS, mediaFolderName: mediaFolderName, storageStatus: storageStatus, storageID: storageID, storageType: storageType)
+        }
+
+        public init(componentID: Int32, videoOn: Bool, photoIntervalOn: Bool, usedStorageMib: Float, availableStorageMib: Float, totalStorageMib: Float, recordingTimeS: Float, mediaFolderName: String, storageStatus: StorageStatus, storageID: UInt32, storageType: StorageType) {
+            self.componentID = componentID
             self.videoOn = videoOn
             self.photoIntervalOn = photoIntervalOn
             self.usedStorageMib = usedStorageMib
@@ -984,8 +1050,8 @@ public class Camera {
             self.storageType = storageType
         }
 
-        internal var rpcStatus: Mavsdk_Rpc_Camera_Status {
-            var rpcStatus = Mavsdk_Rpc_Camera_Status()
+        internal var rpcStatus: Mavsdk_Rpc_Camera_Storage {
+            var rpcStatus = Mavsdk_Rpc_Camera_Storage()
             
                 
             rpcStatus.videoOn = videoOn
@@ -1037,15 +1103,17 @@ public class Camera {
                 
             
 
+            rpcStatus.componentID = componentID
             return rpcStatus
         }
 
-        internal static func translateFromRpc(_ rpcStatus: Mavsdk_Rpc_Camera_Status) -> Status {
-            return Status(videoOn: rpcStatus.videoOn, photoIntervalOn: rpcStatus.photoIntervalOn, usedStorageMib: rpcStatus.usedStorageMib, availableStorageMib: rpcStatus.availableStorageMib, totalStorageMib: rpcStatus.totalStorageMib, recordingTimeS: rpcStatus.recordingTimeS, mediaFolderName: rpcStatus.mediaFolderName, storageStatus: StorageStatus.translateFromRpc(rpcStatus.storageStatus), storageID: rpcStatus.storageID, storageType: StorageType.translateFromRpc(rpcStatus.storageType))
+        internal static func translateFromRpc(_ rpcStatus: Mavsdk_Rpc_Camera_Storage) -> Status {
+            return Status(componentID: rpcStatus.componentID, videoOn: rpcStatus.videoOn, photoIntervalOn: rpcStatus.photoIntervalOn, usedStorageMib: rpcStatus.usedStorageMib, availableStorageMib: rpcStatus.availableStorageMib, totalStorageMib: rpcStatus.totalStorageMib, recordingTimeS: rpcStatus.recordingTimeS, mediaFolderName: rpcStatus.mediaFolderName, storageStatus: StorageStatus.translateFromRpc(rpcStatus.storageStatus), storageID: rpcStatus.storageID, storageType: StorageType.translateFromRpc(rpcStatus.storageType))
         }
 
         public static func == (lhs: Status, rhs: Status) -> Bool {
-            return lhs.videoOn == rhs.videoOn
+            return lhs.componentID == rhs.componentID
+                && lhs.videoOn == rhs.videoOn
                 && lhs.photoIntervalOn == rhs.photoIntervalOn
                 && lhs.usedStorageMib == rhs.usedStorageMib
                 && lhs.availableStorageMib == rhs.availableStorageMib
@@ -1186,6 +1254,7 @@ public class Camera {
      Type to represent a setting with a list of options to choose from.
      */
     public struct SettingOptions: Equatable {
+        public let componentID: Int32
         public let settingID: String
         public let settingDescription: String
         public let options: [Option]
@@ -1210,6 +1279,11 @@ public class Camera {
          
          */
         public init(settingID: String, settingDescription: String, options: [Option], isRange: Bool) {
+            self.init(componentID: 0, settingID: settingID, settingDescription: settingDescription, options: options, isRange: isRange)
+        }
+
+        public init(componentID: Int32, settingID: String, settingDescription: String, options: [Option], isRange: Bool) {
+            self.componentID = componentID
             self.settingID = settingID
             self.settingDescription = settingDescription
             self.options = options
@@ -1239,15 +1313,17 @@ public class Camera {
                 
             
 
+            rpcSettingOptions.componentID = componentID
             return rpcSettingOptions
         }
 
         internal static func translateFromRpc(_ rpcSettingOptions: Mavsdk_Rpc_Camera_SettingOptions) -> SettingOptions {
-            return SettingOptions(settingID: rpcSettingOptions.settingID, settingDescription: rpcSettingOptions.settingDescription, options: rpcSettingOptions.options.map{ Option.translateFromRpc($0) }, isRange: rpcSettingOptions.isRange)
+            return SettingOptions(componentID: rpcSettingOptions.componentID, settingID: rpcSettingOptions.settingID, settingDescription: rpcSettingOptions.settingDescription, options: rpcSettingOptions.options.map{ Option.translateFromRpc($0) }, isRange: rpcSettingOptions.isRange)
         }
 
         public static func == (lhs: SettingOptions, rhs: SettingOptions) -> Bool {
-            return lhs.settingID == rhs.settingID
+            return lhs.componentID == rhs.componentID
+                && lhs.settingID == rhs.settingID
                 && lhs.settingDescription == rhs.settingDescription
                 && lhs.options == rhs.options
                 && lhs.isRange == rhs.isRange
@@ -1258,6 +1334,7 @@ public class Camera {
      Type to represent a camera information.
      */
     public struct Information: Equatable {
+        public let componentID: Int32
         public let vendorName: String
         public let modelName: String
         public let focalLengthMm: Float
@@ -1291,6 +1368,11 @@ public class Camera {
          
          */
         public init(vendorName: String, modelName: String, focalLengthMm: Float, horizontalSensorSizeMm: Float, verticalSensorSizeMm: Float, horizontalResolutionPx: UInt32, verticalResolutionPx: UInt32) {
+            self.init(componentID: 0, vendorName: vendorName, modelName: modelName, focalLengthMm: focalLengthMm, horizontalSensorSizeMm: horizontalSensorSizeMm, verticalSensorSizeMm: verticalSensorSizeMm, horizontalResolutionPx: horizontalResolutionPx, verticalResolutionPx: verticalResolutionPx)
+        }
+
+        public init(componentID: Int32, vendorName: String, modelName: String, focalLengthMm: Float, horizontalSensorSizeMm: Float, verticalSensorSizeMm: Float, horizontalResolutionPx: UInt32, verticalResolutionPx: UInt32) {
+            self.componentID = componentID
             self.vendorName = vendorName
             self.modelName = modelName
             self.focalLengthMm = focalLengthMm
@@ -1338,15 +1420,17 @@ public class Camera {
                 
             
 
+            rpcInformation.componentID = componentID
             return rpcInformation
         }
 
         internal static func translateFromRpc(_ rpcInformation: Mavsdk_Rpc_Camera_Information) -> Information {
-            return Information(vendorName: rpcInformation.vendorName, modelName: rpcInformation.modelName, focalLengthMm: rpcInformation.focalLengthMm, horizontalSensorSizeMm: rpcInformation.horizontalSensorSizeMm, verticalSensorSizeMm: rpcInformation.verticalSensorSizeMm, horizontalResolutionPx: rpcInformation.horizontalResolutionPx, verticalResolutionPx: rpcInformation.verticalResolutionPx)
+            return Information(componentID: rpcInformation.componentID, vendorName: rpcInformation.vendorName, modelName: rpcInformation.modelName, focalLengthMm: rpcInformation.focalLengthMm, horizontalSensorSizeMm: rpcInformation.horizontalSensorSizeMm, verticalSensorSizeMm: rpcInformation.verticalSensorSizeMm, horizontalResolutionPx: rpcInformation.horizontalResolutionPx, verticalResolutionPx: rpcInformation.verticalResolutionPx)
         }
 
         public static func == (lhs: Information, rhs: Information) -> Bool {
-            return lhs.vendorName == rhs.vendorName
+            return lhs.componentID == rhs.componentID
+                && lhs.vendorName == rhs.vendorName
                 && lhs.modelName == rhs.modelName
                 && lhs.focalLengthMm == rhs.focalLengthMm
                 && lhs.horizontalSensorSizeMm == rhs.horizontalSensorSizeMm
@@ -1362,6 +1446,7 @@ public class Camera {
 
      
      */
+    @available(*, deprecated, message: "The packaged v4 server discovers cameras automatically; observe cameraInventory. This legacy call requires an older server.")
     public func prepare() -> Completable {
         return Completable.create { completable in
             let request = Mavsdk_Rpc_Camera_PrepareRequest()
@@ -1370,7 +1455,7 @@ public class Camera {
 
             do {
                 
-                let response = self.service.prepare(request)
+                let response = self.service.prepare(request, callOptions: .init(timeLimit: .timeout(.seconds(15))))
 
                 let result = try response.response.wait().cameraResult
                 if (result.result == Mavsdk_Rpc_Camera_CameraResult.Result.success) {
@@ -1380,7 +1465,8 @@ public class Camera {
                 }
                 
             } catch {
-                completable(.error(error))
+                completable(.error(LegacyRPCUnavailable.map(error, api: "Camera.prepare",
+                    migration: "Observe cameraInventory for v4 discovery; preparing a legacy camera definition requires an older server.")))
             }
 
             return Disposables.create()
@@ -1393,28 +1479,19 @@ public class Camera {
      
      */
     public func takePhoto() -> Completable {
-        return Completable.create { completable in
-            let request = Mavsdk_Rpc_Camera_TakePhotoRequest()
+        .deferred { self.takePhoto(componentID: self.commandCameraComponentID) }
+    }
 
-            
-
-            do {
-                
-                let response = self.service.takePhoto(request)
-
-                let result = try response.response.wait().cameraResult
-                if (result.result == Mavsdk_Rpc_Camera_CameraResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(CameraError(code: CameraResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
-            }
-
-            return Disposables.create()
-        }
+    /// Uses the v4 component-addressed request for this camera.
+    public func takePhoto(componentID: Int32) -> Completable {
+        if let error = Self.invalidComponentID(componentID) { return .error(error) }
+        var request = Mavsdk_Rpc_Camera_TakePhotoRequest()
+        request.componentID = componentID
+        return checkedUnary(
+            { self.service.takePhoto(request, callOptions: $0) },
+            result: { $0.hasCameraResult ? $0.cameraResult : nil },
+            decode: { _ in () }
+        ).asCompletable()
     }
 
     /**
@@ -1424,32 +1501,20 @@ public class Camera {
      
      */
     public func startPhotoInterval(intervalS: Float) -> Completable {
-        return Completable.create { completable in
-            var request = Mavsdk_Rpc_Camera_StartPhotoIntervalRequest()
+        .deferred { self.startPhotoInterval(componentID: self.commandCameraComponentID, intervalS: intervalS) }
+    }
 
-            
-                
-            request.intervalS = intervalS
-                
-            
-
-            do {
-                
-                let response = self.service.startPhotoInterval(request)
-
-                let result = try response.response.wait().cameraResult
-                if (result.result == Mavsdk_Rpc_Camera_CameraResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(CameraError(code: CameraResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
-            }
-
-            return Disposables.create()
-        }
+    /// Calls MAVSDK v4 for one explicitly identified camera component.
+    public func startPhotoInterval(componentID: Int32, intervalS: Float) -> Completable {
+        if let error = Self.invalidComponentID(componentID) { return .error(error) }
+        var request = Mavsdk_Rpc_Camera_StartPhotoIntervalRequest()
+        request.componentID = componentID
+        request.intervalS = intervalS
+        return checkedUnary(
+            { self.service.startPhotoInterval(request, callOptions: $0) },
+            result: { $0.hasCameraResult ? $0.cameraResult : nil },
+            decode: { _ in () }
+        ).asCompletable()
     }
 
     /**
@@ -1458,28 +1523,19 @@ public class Camera {
      
      */
     public func stopPhotoInterval() -> Completable {
-        return Completable.create { completable in
-            let request = Mavsdk_Rpc_Camera_StopPhotoIntervalRequest()
+        .deferred { self.stopPhotoInterval(componentID: self.commandCameraComponentID) }
+    }
 
-            
-
-            do {
-                
-                let response = self.service.stopPhotoInterval(request)
-
-                let result = try response.response.wait().cameraResult
-                if (result.result == Mavsdk_Rpc_Camera_CameraResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(CameraError(code: CameraResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
-            }
-
-            return Disposables.create()
-        }
+    /// Uses the v4 component-addressed request for this camera.
+    public func stopPhotoInterval(componentID: Int32) -> Completable {
+        if let error = Self.invalidComponentID(componentID) { return .error(error) }
+        var request = Mavsdk_Rpc_Camera_StopPhotoIntervalRequest()
+        request.componentID = componentID
+        return checkedUnary(
+            { self.service.stopPhotoInterval(request, callOptions: $0) },
+            result: { $0.hasCameraResult ? $0.cameraResult : nil },
+            decode: { _ in () }
+        ).asCompletable()
     }
 
     /**
@@ -1488,28 +1544,19 @@ public class Camera {
      
      */
     public func startVideo() -> Completable {
-        return Completable.create { completable in
-            let request = Mavsdk_Rpc_Camera_StartVideoRequest()
+        .deferred { self.startVideo(componentID: self.commandCameraComponentID) }
+    }
 
-            
-
-            do {
-                
-                let response = self.service.startVideo(request)
-
-                let result = try response.response.wait().cameraResult
-                if (result.result == Mavsdk_Rpc_Camera_CameraResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(CameraError(code: CameraResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
-            }
-
-            return Disposables.create()
-        }
+    /// Uses the v4 component-addressed request for this camera.
+    public func startVideo(componentID: Int32) -> Completable {
+        if let error = Self.invalidComponentID(componentID) { return .error(error) }
+        var request = Mavsdk_Rpc_Camera_StartVideoRequest()
+        request.componentID = componentID
+        return checkedUnary(
+            { self.service.startVideo(request, callOptions: $0) },
+            result: { $0.hasCameraResult ? $0.cameraResult : nil },
+            decode: { _ in () }
+        ).asCompletable()
     }
 
     /**
@@ -1518,28 +1565,19 @@ public class Camera {
      
      */
     public func stopVideo() -> Completable {
-        return Completable.create { completable in
-            let request = Mavsdk_Rpc_Camera_StopVideoRequest()
+        .deferred { self.stopVideo(componentID: self.commandCameraComponentID) }
+    }
 
-            
-
-            do {
-                
-                let response = self.service.stopVideo(request)
-
-                let result = try response.response.wait().cameraResult
-                if (result.result == Mavsdk_Rpc_Camera_CameraResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(CameraError(code: CameraResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
-            }
-
-            return Disposables.create()
-        }
+    /// Uses the v4 component-addressed request for this camera.
+    public func stopVideo(componentID: Int32) -> Completable {
+        if let error = Self.invalidComponentID(componentID) { return .error(error) }
+        var request = Mavsdk_Rpc_Camera_StopVideoRequest()
+        request.componentID = componentID
+        return checkedUnary(
+            { self.service.stopVideo(request, callOptions: $0) },
+            result: { $0.hasCameraResult ? $0.cameraResult : nil },
+            decode: { _ in () }
+        ).asCompletable()
     }
 
     /**
@@ -1548,28 +1586,23 @@ public class Camera {
      
      */
     public func startVideoStreaming() -> Completable {
-        return Completable.create { completable in
-            let request = Mavsdk_Rpc_Camera_StartVideoStreamingRequest()
+        .deferred { self.startVideoStreaming(componentID: self.commandCameraComponentID, streamID: 0) }
+    }
 
-            
-
-            do {
-                
-                let response = self.service.startVideoStreaming(request)
-
-                let result = try response.response.wait().cameraResult
-                if (result.result == Mavsdk_Rpc_Camera_CameraResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(CameraError(code: CameraResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
-            }
-
-            return Disposables.create()
+    /// Uses the v4 component-addressed request for this camera.
+    public func startVideoStreaming(componentID: Int32, streamID: Int32) -> Completable {
+        if let error = Self.invalidComponentID(componentID) { return .error(error) }
+        guard (0...255).contains(streamID) else {
+            return .error(CameraError(code: .wrongArgument, description: "Invalid camera stream id."))
         }
+        var request = Mavsdk_Rpc_Camera_StartVideoStreamingRequest()
+        request.componentID = componentID
+        request.streamID = streamID
+        return checkedUnary(
+            { self.service.startVideoStreaming(request, callOptions: $0) },
+            result: { $0.hasCameraResult ? $0.cameraResult : nil },
+            decode: { _ in () }
+        ).asCompletable()
     }
 
     /**
@@ -1578,28 +1611,23 @@ public class Camera {
      
      */
     public func stopVideoStreaming() -> Completable {
-        return Completable.create { completable in
-            let request = Mavsdk_Rpc_Camera_StopVideoStreamingRequest()
+        .deferred { self.stopVideoStreaming(componentID: self.commandCameraComponentID, streamID: 0) }
+    }
 
-            
-
-            do {
-                
-                let response = self.service.stopVideoStreaming(request)
-
-                let result = try response.response.wait().cameraResult
-                if (result.result == Mavsdk_Rpc_Camera_CameraResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(CameraError(code: CameraResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
-            }
-
-            return Disposables.create()
+    /// Uses the v4 component-addressed request for this camera.
+    public func stopVideoStreaming(componentID: Int32, streamID: Int32) -> Completable {
+        if let error = Self.invalidComponentID(componentID) { return .error(error) }
+        guard (0...255).contains(streamID) else {
+            return .error(CameraError(code: .wrongArgument, description: "Invalid camera stream id."))
         }
+        var request = Mavsdk_Rpc_Camera_StopVideoStreamingRequest()
+        request.componentID = componentID
+        request.streamID = streamID
+        return checkedUnary(
+            { self.service.stopVideoStreaming(request, callOptions: $0) },
+            result: { $0.hasCameraResult ? $0.cameraResult : nil },
+            decode: { _ in () }
+        ).asCompletable()
     }
 
     /**
@@ -1609,32 +1637,20 @@ public class Camera {
      
      */
     public func setMode(mode: Mode) -> Completable {
-        return Completable.create { completable in
-            var request = Mavsdk_Rpc_Camera_SetModeRequest()
+        .deferred { self.setMode(componentID: self.commandCameraComponentID, mode: mode) }
+    }
 
-            
-                
-            request.mode = mode.rpcMode
-                
-            
-
-            do {
-                
-                let response = self.service.setMode(request)
-
-                let result = try response.response.wait().cameraResult
-                if (result.result == Mavsdk_Rpc_Camera_CameraResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(CameraError(code: CameraResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
-            }
-
-            return Disposables.create()
-        }
+    /// Calls MAVSDK v4 for one explicitly identified camera component.
+    public func setMode(componentID: Int32, mode: Mode) -> Completable {
+        if let error = Self.invalidComponentID(componentID) { return .error(error) }
+        var request = Mavsdk_Rpc_Camera_SetModeRequest()
+        request.componentID = componentID
+        request.mode = mode.rpcMode
+        return checkedUnary(
+            { self.service.setMode(request, callOptions: $0) },
+            result: { $0.hasCameraResult ? $0.cameraResult : nil },
+            decode: { _ in () }
+        ).asCompletable()
     }
 
     /**
@@ -1643,154 +1659,127 @@ public class Camera {
      - Parameter photosRange: Which photos should be listed (all or since connection)
      
      */
+    /// Uses the legacy selection, or discovers the component when only one camera is available.
     public func listPhotos(photosRange: PhotosRange) -> Single<[CaptureInfo]> {
-        return Single<[CaptureInfo]>.create { single in
-            var request = Mavsdk_Rpc_Camera_ListPhotosRequest()
-
-            
-                
-            request.photosRange = photosRange.rpcPhotosRange
-                
-            
-
-            do {
-                let response = self.service.listPhotos(request)
-
-                
-                let result = try response.response.wait().cameraResult
-                if (result.result != Mavsdk_Rpc_Camera_CameraResult.Result.success) {
-                    single(.failure(CameraError(code: CameraResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-
-                    return Disposables.create()
-                }
-                
-
-    	    
-                    let captureInfos = try response.response.wait().captureInfos.map{ CaptureInfo.translateFromRpc($0) }
-                
-                single(.success(captureInfos))
-            } catch {
-                single(.failure(error))
+        Single.deferred {
+            if let selected = self.selectedCameraComponentID {
+                return self.listPhotos(componentID: selected, photosRange: photosRange)
             }
-
-            return Disposables.create()
+            return self.cameraInventory.take(1).timeout(.seconds(15), scheduler: self.scheduler).asSingle().flatMap { cameras in
+                guard cameras.count == 1, let camera = cameras.first, camera.componentID > 0 else {
+                    return .error(RuntimeCameraError("Choose a camera component explicitly"))
+                }
+                return self.listPhotos(componentID: camera.componentID, photosRange: photosRange)
+            }
         }
     }
 
+    /// Lists capture metadata for an explicitly selected component.
+    /// An unresponsive component fails with a transport deadline instead of waiting indefinitely.
+    public func listPhotos(componentID: Int32, photosRange: PhotosRange) -> Single<[CaptureInfo]> {
+        listPhotos(componentID: componentID, photosRange: photosRange, timeout: .seconds(15))
+    }
+
+    internal func listPhotos(
+        componentID: Int32, photosRange: PhotosRange, timeout: TimeAmount
+    ) -> Single<[CaptureInfo]> {
+        guard (1...255).contains(componentID) else {
+            return .error(RuntimeCameraError("Invalid camera component ID"))
+        }
+        return Single<[CaptureInfo]>.create { single in
+            var request = Mavsdk_Rpc_Camera_ListPhotosRequest()
+            request.componentID = componentID
+            request.photosRange = photosRange.rpcPhotosRange
+            let call = self.service.listPhotos(request, callOptions: CallOptions(timeLimit: .timeout(timeout)))
+            call.response.whenComplete { response in
+                switch response {
+                case .failure(let error):
+                    single(.failure(error))
+                case .success(let reply):
+                    guard reply.hasCameraResult else {
+                        single(.failure(RuntimeCameraError("Missing list photos result")))
+                        return
+                    }
+                    let result = CameraResult.translateFromRpc(reply.cameraResult)
+                    guard result.result == .success else {
+                        single(.failure(CameraError(code: result.result, description: result.resultStr)))
+                        return
+                    }
+                    single(.success(reply.captureInfos.map(CaptureInfo.translateFromRpc)))
+                }
+            }
+            return Disposables.create { call.cancel(promise: nil) }
+        }.observe(on: scheduler)
+    }
+
+    /// An observation with the source camera's component ID.
+    public struct Observation<Value> {
+        public let componentID: Int32
+        public let value: Value
+    }
+
+    private func checkedStream<Request, Reply, Value>(
+        start: @escaping (@escaping (Reply) -> Void) -> ServerStreamingCall<Request, Reply>,
+        decode: @escaping (Reply) throws -> Value
+    ) -> Observable<Value> {
+        Observable<Value>.create { observer in
+            var failed = false
+            let call = start { reply in
+                guard !failed else { return }
+                do { observer.onNext(try decode(reply)) }
+                catch {
+                    failed = true
+                    observer.onError(error)
+                }
+            }
+            call.status.whenComplete { result in
+                guard !failed else { return }
+                switch result {
+                case .success(let status) where status.code == .ok: observer.onCompleted()
+                case .success(let status): observer.onError(status)
+                case .failure(let error): observer.onError(error)
+                }
+            }
+            return Disposables.create { call.cancel(promise: nil) }
+        }.observe(on: scheduler).share(replay: 1)
+    }
 
     /**
      Subscribe to camera mode updates.
      */
-    public lazy var mode: Observable<Mode> = createModeObservable()
+    public lazy var mode: Observable<Mode> = modeByComponent.map(\.value)
 
-
-
-    private func createModeObservable() -> Observable<Mode> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Camera_SubscribeModeRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeMode(request, handler: { (response) in
-
-                
-                     
-                let mode = Mode.translateFromRpc(response.mode)
-                
-
-                
-                observer.onNext(mode)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
+    public lazy var modeByComponent: Observable<Observation<Mode>> =
+        checkedStream(start: { [service] in service.subscribeMode(.init(), handler: $0) }) {
+            guard $0.hasUpdate else { throw RuntimeCameraError("Missing mode update") }
+            return Observation(componentID: $0.update.componentID, value: Mode.translateFromRpc($0.update.mode))
         }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeCameraError else { throw $0 }
-            }
+
+
+    /// Camera inventory snapshots, in the order reported by the server.
+    public lazy var cameraInventory: Observable<[Information]> =
+        checkedStream(start: { [service] in service.subscribeCameraList(.init(), handler: $0) }) {
+            guard $0.hasCameraList else { throw RuntimeCameraError("Missing camera inventory") }
+            return $0.cameraList.cameras.map(Information.translateFromRpc)
         }
-        .share(replay: 1)
-    }
 
-
-    /**
-     Subscribe to camera information updates.
-     */
-    public lazy var information: Observable<Information> = createInformationObservable()
-
-
-
-    private func createInformationObservable() -> Observable<Information> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Camera_SubscribeInformationRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeInformation(request, handler: { (response) in
-
-                
-                     
-                let information = Information.translateFromRpc(response.information)
-                
-
-                
-                observer.onNext(information)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeCameraError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
-    }
-
+    /// Compatibility projection: emits each item from each inventory snapshot.
+    public lazy var information: Observable<Information> =
+        cameraInventory.flatMap { Observable.from($0) }
 
     /**
      Subscribe to video stream info updates.
      */
-    public lazy var videoStreamInfo: Observable<VideoStreamInfo> = createVideoStreamInfoObservable()
+    public lazy var videoStreamInfo: Observable<VideoStreamInfo> = videoStreamInfoByComponent.map(\.value)
 
-
-
-    private func createVideoStreamInfoObservable() -> Observable<VideoStreamInfo> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Camera_SubscribeVideoStreamInfoRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeVideoStreamInfo(request, handler: { (response) in
-
-                
-                     
-                let videoStreamInfo = VideoStreamInfo.translateFromRpc(response.videoStreamInfo)
-                
-
-                
-                observer.onNext(videoStreamInfo)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
+    /// Read-only stream metadata, with the component and stream identifiers kept separate.
+    public lazy var videoStreamInfoByComponent: Observable<Observation<VideoStreamInfo>> =
+        checkedStream(start: { [service] in service.subscribeVideoStreamInfo(.init(), handler: $0) }) {
+            guard $0.hasUpdate else { throw RuntimeCameraError("Missing video metadata update") }
+            guard $0.update.hasVideoStreamInfo else { throw RuntimeCameraError("Missing video metadata") }
+            return Observation(componentID: $0.update.componentID,
+                               value: VideoStreamInfo.translateFromRpc($0.update.videoStreamInfo))
         }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeCameraError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
-    }
-
 
     /**
      Subscribe to capture info updates.
@@ -1800,146 +1789,49 @@ public class Camera {
 
 
     private func createCaptureInfoObservable() -> Observable<CaptureInfo> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Camera_SubscribeCaptureInfoRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeCaptureInfo(request, handler: { (response) in
-
-                
-                     
-                let captureInfo = CaptureInfo.translateFromRpc(response.captureInfo)
-                
-
-                
-                observer.onNext(captureInfo)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
+        checkedStream(start: { [service] in service.subscribeCaptureInfo(.init(), handler: $0) }) {
+            guard $0.hasCaptureInfo else { throw RuntimeCameraError("Missing capture metadata") }
+            return CaptureInfo.translateFromRpc($0.captureInfo)
         }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeCameraError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
     }
 
 
     /**
      Subscribe to camera status updates.
      */
-    public lazy var status: Observable<Status> = createStatusObservable()
+    public lazy var status: Observable<Status> = storageByComponent.map(\.value)
 
-
-
-    private func createStatusObservable() -> Observable<Status> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Camera_SubscribeStatusRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeStatus(request, handler: { (response) in
-
-                
-                     
-                let status = Status.translateFromRpc(response.cameraStatus)
-                
-
-                
-                observer.onNext(status)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
+    /// Read-only storage reports with the emitting component ID.
+    public lazy var storageByComponent: Observable<Observation<Status>> =
+        checkedStream(start: { [service] in service.subscribeStorage(.init(), handler: $0) }) {
+            guard $0.hasUpdate else { throw RuntimeCameraError("Missing storage update") }
+            guard $0.update.hasStorage else { throw RuntimeCameraError("Missing storage report") }
+            return Observation(componentID: $0.update.componentID, value: Status.translateFromRpc($0.update.storage))
         }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeCameraError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
-    }
 
 
     /**
      Get the list of current camera settings.
      */
-    public lazy var currentSettings: Observable<[Setting]> = createCurrentSettingsObservable()
+    public lazy var currentSettings: Observable<[Setting]> = currentSettingsByComponent.map(\.value)
 
-
-
-    private func createCurrentSettingsObservable() -> Observable<[Setting]> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Camera_SubscribeCurrentSettingsRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeCurrentSettings(request, handler: { (response) in
-
-                
-    	    let currentSettings = response.currentSettings.map{ Setting.translateFromRpc($0) }
-                
-
-                
-                observer.onNext(currentSettings)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
+    public lazy var currentSettingsByComponent: Observable<Observation<[Setting]>> =
+        checkedStream(start: { [service] in service.subscribeCurrentSettings(.init(), handler: $0) }) {
+            guard $0.hasUpdate else { throw RuntimeCameraError("Missing currentSettings update") }
+            return Observation(componentID: $0.update.componentID, value: $0.update.currentSettings.map(Setting.translateFromRpc))
         }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeCameraError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
-    }
 
 
     /**
      Get the list of settings that can be changed.
      */
-    public lazy var possibleSettingOptions: Observable<[SettingOptions]> = createPossibleSettingOptionsObservable()
+    public lazy var possibleSettingOptions: Observable<[SettingOptions]> = possibleSettingOptionsByComponent.map(\.value)
 
-
-
-    private func createPossibleSettingOptionsObservable() -> Observable<[SettingOptions]> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Camera_SubscribePossibleSettingOptionsRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribePossibleSettingOptions(request, handler: { (response) in
-
-                
-    	    let possibleSettingOptions = response.settingOptions.map{ SettingOptions.translateFromRpc($0) }
-                
-
-                
-                observer.onNext(possibleSettingOptions)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
+    public lazy var possibleSettingOptionsByComponent: Observable<Observation<[SettingOptions]>> =
+        checkedStream(start: { [service] in service.subscribePossibleSettingOptions(.init(), handler: $0) }) {
+            guard $0.hasUpdate else { throw RuntimeCameraError("Missing possibleSettingOptions update") }
+            return Observation(componentID: $0.update.componentID, value: $0.update.settingOptions.map(SettingOptions.translateFromRpc))
         }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeCameraError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
-    }
 
     /**
      Set a setting to some value.
@@ -1950,32 +1842,20 @@ public class Camera {
      
      */
     public func setSetting(setting: Setting) -> Completable {
-        return Completable.create { completable in
-            var request = Mavsdk_Rpc_Camera_SetSettingRequest()
+        .deferred { self.setSetting(componentID: self.commandCameraComponentID, setting: setting) }
+    }
 
-            
-                
-            request.setting = setting.rpcSetting
-                
-            
-
-            do {
-                
-                let response = self.service.setSetting(request)
-
-                let result = try response.response.wait().cameraResult
-                if (result.result == Mavsdk_Rpc_Camera_CameraResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(CameraError(code: CameraResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
-            }
-
-            return Disposables.create()
-        }
+    /// Calls MAVSDK v4 for one explicitly identified camera component.
+    public func setSetting(componentID: Int32, setting: Setting) -> Completable {
+        if let error = Self.invalidComponentID(componentID) { return .error(error) }
+        var request = Mavsdk_Rpc_Camera_SetSettingRequest()
+        request.componentID = componentID
+        request.setting = setting.rpcSetting
+        return checkedUnary(
+            { self.service.setSetting(request, callOptions: $0) },
+            result: { $0.hasCameraResult ? $0.cameraResult : nil },
+            decode: { _ in () }
+        ).asCompletable()
     }
 
     /**
@@ -1987,37 +1867,23 @@ public class Camera {
      
      */
     public func getSetting(setting: Setting) -> Single<Setting> {
-        return Single<Setting>.create { single in
-            var request = Mavsdk_Rpc_Camera_GetSettingRequest()
+        .deferred { self.getSetting(componentID: self.commandCameraComponentID, setting: setting) }
+    }
 
-            
-                
-            request.setting = setting.rpcSetting
-                
-            
-
-            do {
-                let response = self.service.getSetting(request)
-
-                
-                let result = try response.response.wait().cameraResult
-                if (result.result != Mavsdk_Rpc_Camera_CameraResult.Result.success) {
-                    single(.failure(CameraError(code: CameraResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-
-                    return Disposables.create()
-                }
-                
-
-    	    
-                    let setting = try Setting.translateFromRpc(response.response.wait().setting)
-                
-                single(.success(setting))
-            } catch {
-                single(.failure(error))
+    /// Calls MAVSDK v4 for one explicitly identified camera component.
+    public func getSetting(componentID: Int32, setting: Setting) -> Single<Setting> {
+        if let error = Self.invalidComponentID(componentID) { return .error(error) }
+        var request = Mavsdk_Rpc_Camera_GetSettingRequest()
+        request.componentID = componentID
+        request.setting = setting.rpcSetting
+        return checkedUnary(
+            { self.service.getSetting(request, callOptions: $0) },
+            result: { $0.hasCameraResult ? $0.cameraResult : nil },
+            decode: { reply in
+                guard reply.hasSetting else { throw RuntimeCameraError("Missing camera setting") }
+                return Setting.translateFromRpc(reply.setting)
             }
-
-            return Disposables.create()
-        }
+        )
     }
 
     /**
@@ -2028,28 +1894,23 @@ public class Camera {
      
      */
     public func formatStorage() -> Completable {
-        return Completable.create { completable in
-            let request = Mavsdk_Rpc_Camera_FormatStorageRequest()
+        .deferred { self.formatStorage(componentID: self.commandCameraComponentID, storageID: 1) }
+    }
 
-            
-
-            do {
-                
-                let response = self.service.formatStorage(request)
-
-                let result = try response.response.wait().cameraResult
-                if (result.result == Mavsdk_Rpc_Camera_CameraResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(CameraError(code: CameraResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
-            }
-
-            return Disposables.create()
+    /// Uses the v4 component-addressed request for this camera.
+    public func formatStorage(componentID: Int32, storageID: Int32) -> Completable {
+        if let error = Self.invalidComponentID(componentID) { return .error(error) }
+        guard (1...255).contains(storageID) else {
+            return .error(CameraError(code: .wrongArgument, description: "Invalid camera storage id."))
         }
+        var request = Mavsdk_Rpc_Camera_FormatStorageRequest()
+        request.componentID = componentID
+        request.storageID = storageID
+        return checkedUnary(
+            { self.service.formatStorage(request, callOptions: $0) },
+            result: { $0.hasCameraResult ? $0.cameraResult : nil },
+            decode: { _ in () }
+        ).asCompletable()
     }
 
     /**
@@ -2060,32 +1921,17 @@ public class Camera {
      - Parameter cameraID: Id of camera to be selected
      
      */
+    /// Sets the camera for this client's convenience calls. This no longer changes native server-wide state.
+    /// Pass a component ID directly to explicit overloads for cameras outside the six legacy slots.
     public func selectCamera(cameraID: Int32) -> Completable {
-        return Completable.create { completable in
-            var request = Mavsdk_Rpc_Camera_SelectCameraRequest()
-
-            
-                
-            request.cameraID = cameraID
-                
-            
-
-            do {
-                
-                let response = self.service.selectCamera(request)
-
-                let result = try response.response.wait().cameraResult
-                if (result.result == Mavsdk_Rpc_Camera_CameraResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(CameraError(code: CameraResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
+        Completable.deferred {
+            guard (0...5).contains(cameraID) else {
+                return .error(CameraError(code: .wrongArgument, description: "Legacy camera index must be in 0...5."))
             }
-
-            return Disposables.create()
+            self.cameraSelectionLock.lock()
+            self.cameraSelection = Self.primaryCameraComponentID + cameraID
+            self.cameraSelectionLock.unlock()
+            return .empty()
         }
     }
 }

@@ -18,10 +18,25 @@ public class MavsdkServer {
 
      - Parameter systemAddress: The address on which `mavsdk_server` will listen for a MAVLink system. Note that this is about the MAVLink connection between `mavsdk_server` and the drone.
      - Parameter mavsdkServerPort: The port on which `mavsdk_server` will listen for a `Drone` object to connect. Note that this is about the connection between `Mavsdk` and `mavsdk_server`, and has nothing to do with MAVLink itself.
-     - Returns: True if `mavsdk_server` detected a drone and is running, false if it failed or was stopped while connecting
+     - Returns: True when the v4.3.0 server reports a successful start, otherwise false.
      */
     public func run(systemAddress: String = "udp://:14540", mavsdkServerPort: Int = 0) -> Bool {
-        return (mavsdk_server_run(self.mavsdkServerHandle, systemAddress, Int32(mavsdkServerPort)) != 0)
+        guard let handle = mavsdkServerHandle, let port = Self.validatedPort(mavsdkServerPort) else {
+            return false
+        }
+        let status = mavsdk_server_run(handle, systemAddress, port)
+        return Self.startupSucceeded(status: status)
+    }
+
+    // Validate before converting to the C ABI's signed integer.
+    internal static func validatedPort(_ value: Int) -> Int32? {
+        guard (0...Int(UInt16.max)).contains(value) else { return nil }
+        return Int32(exactly: value)
+    }
+
+    // This conversion is for the v4.3.0 server, not the v1.4.17 pin.
+    internal static func startupSucceeded(status: Int32) -> Bool {
+        status == 0
     }
 
     /**

@@ -1,0 +1,674 @@
+[
+  {
+    "domain": "info",
+    "message": "GetIdentificationResponse",
+    "swift": "Mavsdk_Rpc_Info_GetIdentificationResponse",
+    "textproto": "info_result { result: RESULT_SUCCESS } identification { hardware_uid: \"test-id\" legacy_uid: 18446744073709551614 }",
+    "json": {
+      "infoResult": {
+        "result": "RESULT_SUCCESS"
+      },
+      "identification": {
+        "hardwareUid": "test-id",
+        "legacyUid": "18446744073709551614"
+      }
+    }
+  },
+  {
+    "domain": "info",
+    "message": "GetProductResponse",
+    "swift": "Mavsdk_Rpc_Info_GetProductResponse",
+    "textproto": "info_result { result: RESULT_NO_SYSTEM result_str: \"fixture\" } product { vendor_id: -3 vendor_name: \"Lab\" product_id: 42 product_name: \"Bench\" }",
+    "json": {
+      "infoResult": {
+        "result": "RESULT_NO_SYSTEM",
+        "resultStr": "fixture"
+      },
+      "product": {
+        "vendorId": -3,
+        "vendorName": "Lab",
+        "productId": 42,
+        "productName": "Bench"
+      }
+    }
+  },
+  {
+    "domain": "info",
+    "message": "GetVersionResponse",
+    "swift": "Mavsdk_Rpc_Info_GetVersionResponse",
+    "textproto": "info_result { result: RESULT_SUCCESS } version { flight_sw_major: 4 flight_sw_minor: 3 flight_sw_patch: 1 flight_sw_vendor_major: 8 flight_sw_vendor_minor: 9 flight_sw_vendor_patch: 10 os_sw_major: 20 os_sw_minor: 21 os_sw_patch: 22 flight_sw_git_hash: \"fixture-core\" os_sw_git_hash: \"fixture-os\" flight_sw_version_type: FLIGHT_SOFTWARE_VERSION_TYPE_RC }",
+    "json": {
+      "infoResult": {
+        "result": "RESULT_SUCCESS"
+      },
+      "version": {
+        "flightSwMajor": 4,
+        "flightSwMinor": 3,
+        "flightSwPatch": 1,
+        "flightSwVendorMajor": 8,
+        "flightSwVendorMinor": 9,
+        "flightSwVendorPatch": 10,
+        "osSwMajor": 20,
+        "osSwMinor": 21,
+        "osSwPatch": 22,
+        "flightSwGitHash": "fixture-core",
+        "osSwGitHash": "fixture-os",
+        "flightSwVersionType": "FLIGHT_SOFTWARE_VERSION_TYPE_RC"
+      }
+    }
+  },
+  {
+    "domain": "info",
+    "message": "GetSpeedFactorResponse",
+    "swift": "Mavsdk_Rpc_Info_GetSpeedFactorResponse",
+    "textproto": "info_result { result: RESULT_SUCCESS } speed_factor: 0.625",
+    "json": {
+      "infoResult": {
+        "result": "RESULT_SUCCESS"
+      },
+      "speedFactor": 0.625
+    }
+  },
+  {
+    "domain": "component_metadata",
+    "message": "GetMetadataResponse",
+    "swift": "Mavsdk_Rpc_ComponentMetadata_GetMetadataResponse",
+    "textproto": "component_metadata_result {} response { json_metadata: \"{}\" }",
+    "json": {
+      "componentMetadataResult": {},
+      "response": {
+        "jsonMetadata": "{}"
+      }
+    }
+  },
+  {
+    "domain": "component_metadata",
+    "message": "GetMetadataRequest",
+    "swift": "Mavsdk_Rpc_ComponentMetadata_GetMetadataRequest",
+    "textproto": "compid: 4294967295 metadata_type: METADATA_TYPE_PARAMETER",
+    "json": {
+      "compid": 4294967295,
+      "metadataType": "METADATA_TYPE_PARAMETER"
+    }
+  },
+  {
+    "domain": "component_metadata",
+    "message": "MetadataAvailableResponse",
+    "swift": "Mavsdk_Rpc_ComponentMetadata_MetadataAvailableResponse",
+    "textproto": "data { compid: 29 type: METADATA_TYPE_EVENTS json_metadata: \"{}\" }",
+    "json": {
+      "data": {
+        "compid": 29,
+        "type": "METADATA_TYPE_EVENTS",
+        "jsonMetadata": "{}"
+      }
+    }
+  },
+  {
+    "domain": "log_files",
+    "message": "GetEntriesResponse",
+    "swift": "Mavsdk_Rpc_LogFiles_GetEntriesResponse",
+    "textproto": "log_files_result { result: RESULT_SUCCESS } entries { id: 5 date: \"2026-01-01T00:00:00Z\" size_bytes: 4294967295 } entries { id: 2 }",
+    "json": {
+      "logFilesResult": {
+        "result": "RESULT_SUCCESS"
+      },
+      "entries": [
+        {
+          "id": 5,
+          "date": "2026-01-01T00:00:00Z",
+          "sizeBytes": 4294967295
+        },
+        {
+          "id": 2
+        }
+      ]
+    }
+  },
+  {
+    "domain": "telemetry",
+    "message": "ScaledPressureResponse",
+    "swift": "Mavsdk_Rpc_Telemetry_ScaledPressureResponse",
+    "textproto": "scaled_pressure { timestamp_us: 9007199254740993 absolute_pressure_hpa: 1013.25 differential_pressure_hpa: -0.5 temperature_deg: -5 differential_pressure_temperature_deg: 2.5 }",
+    "json": {
+      "scaledPressure": {
+        "timestampUs": "9007199254740993",
+        "absolutePressureHpa": 1013.25,
+        "differentialPressureHpa": -0.5,
+        "temperatureDeg": -5,
+        "differentialPressureTemperatureDeg": 2.5
+      }
+    }
+  },
+  {
+    "domain": "telemetry",
+    "message": "AltitudeResponse",
+    "swift": "Mavsdk_Rpc_Telemetry_AltitudeResponse",
+    "textproto": "altitude { altitude_monotonic_m: 3 altitude_amsl_m: 123.5 altitude_local_m: 2 altitude_relative_m: 4.25 altitude_terrain_m: nan bottom_clearance_m: 1 timestamp_us: 9007199254740993 }",
+    "json": {
+      "altitude": {
+        "altitudeMonotonicM": 3,
+        "altitudeAmslM": 123.5,
+        "altitudeLocalM": 2,
+        "altitudeRelativeM": 4.25,
+        "altitudeTerrainM": "NaN",
+        "bottomClearanceM": 1,
+        "timestampUs": "9007199254740993"
+      }
+    }
+  },
+  {
+    "domain": "telemetry",
+    "message": "DistanceSensorResponse",
+    "swift": "Mavsdk_Rpc_Telemetry_DistanceSensorResponse",
+    "textproto": "distance_sensor { minimum_distance_m: 0.5 maximum_distance_m: 16 current_distance_m: 3.25 orientation { roll_deg: -12.5 pitch_deg: 6.25 yaw_deg: 91 timestamp_us: 18446744073709551615 }}",
+    "json": {
+      "distanceSensor": {
+        "minimumDistanceM": 0.5,
+        "maximumDistanceM": 16,
+        "currentDistanceM": 3.25,
+        "orientation": {
+          "rollDeg": -12.5,
+          "pitchDeg": 6.25,
+          "yawDeg": 91,
+          "timestampUs": "18446744073709551615"
+        }
+      }
+    }
+  },
+  {
+    "domain": "telemetry",
+    "message": "GroundTruthResponse",
+    "swift": "Mavsdk_Rpc_Telemetry_GroundTruthResponse",
+    "textproto": "ground_truth { latitude_deg: -12.25 longitude_deg: 43.75 absolute_altitude_m: 4.5 timestamp_us: 18446744073709551615 }",
+    "json": {
+      "groundTruth": {
+        "latitudeDeg": -12.25,
+        "longitudeDeg": 43.75,
+        "absoluteAltitudeM": 4.5,
+        "timestampUs": "18446744073709551615"
+      }
+    }
+  },
+  {
+    "domain": "telemetry",
+    "message": "FixedwingMetricsResponse",
+    "swift": "Mavsdk_Rpc_Telemetry_FixedwingMetricsResponse",
+    "textproto": "fixedwing_metrics { airspeed_m_s: 13.75 throttle_percentage: 47 climb_rate_m_s: -0.25 groundspeed_m_s: 10.5 heading_deg: 334.5 absolute_altitude_m: 14.25 }",
+    "json": {
+      "fixedwingMetrics": {
+        "throttlePercentage": 47,
+        "headingDeg": 334.5,
+        "absoluteAltitudeM": 14.25,
+        "airspeedMS": 13.75,
+        "climbRateMS": -0.25,
+        "groundspeedMS": 10.5
+      }
+    }
+  },
+  {
+    "domain": "log_streaming",
+    "message": "LogStreamingRawResponse",
+    "swift": "Mavsdk_Rpc_LogStreaming_LogStreamingRawResponse",
+    "textproto": "logging_raw { data_base64: \"AAH+/w==\" }",
+    "json": {
+      "loggingRaw": {
+        "dataBase64": "AAH+/w=="
+      }
+    }
+  },
+  {
+    "domain": "telemetry",
+    "message": "OdometryResponse",
+    "swift": "Mavsdk_Rpc_Telemetry_OdometryResponse",
+    "textproto": "odometry { time_usec: 9007199254741003 frame_id: MAV_FRAME_VISION_NED child_frame_id: 77 position_body { x_m: -1.5 y_m: 2.25 z_m: 3.125 } q { w: 1 timestamp_us: 17 } pose_covariance { covariance_matrix: [0.125, -0.625, 1.75] } velocity_covariance {} }",
+    "json": {
+      "odometry": {
+        "timeUsec": "9007199254741003",
+        "frameId": "MAV_FRAME_VISION_NED",
+        "childFrameId": 77,
+        "positionBody": {
+          "xM": -1.5,
+          "yM": 2.25,
+          "zM": 3.125
+        },
+        "q": {
+          "w": 1,
+          "timestampUs": "17"
+        },
+        "poseCovariance": {
+          "covarianceMatrix": [
+            0.125,
+            -0.625,
+            1.75
+          ]
+        },
+        "velocityCovariance": {}
+      }
+    }
+  },
+  {
+    "domain": "telemetry",
+    "message": "PositionVelocityNedResponse",
+    "swift": "Mavsdk_Rpc_Telemetry_PositionVelocityNedResponse",
+    "textproto": "position_velocity_ned { position { north_m: -12.5 east_m: 3.25 down_m: 8.75 } velocity { north_m_s: 0.375 east_m_s: -0.5 down_m_s: 0.625 } }",
+    "json": {
+      "positionVelocityNed": {
+        "position": {
+          "northM": -12.5,
+          "eastM": 3.25,
+          "downM": 8.75
+        },
+        "velocity": {
+          "northMS": 0.375,
+          "eastMS": -0.5,
+          "downMS": 0.625
+        }
+      }
+    }
+  },
+  {
+    "domain": "camera",
+    "message": "ModeResponse",
+    "swift": "Mavsdk_Rpc_Camera_ModeResponse",
+    "textproto": "update { component_id: 23 mode: 199 }",
+    "json": {
+      "update": {
+        "componentId": 23,
+        "mode": 199
+      }
+    }
+  },
+  {
+    "domain": "camera",
+    "message": "CurrentSettingsResponse",
+    "swift": "Mavsdk_Rpc_Camera_CurrentSettingsResponse",
+    "textproto": "update { component_id: 14 current_settings { setting_id: \"display\" setting_description: \"Display profile\" option { option_id: \"day\" option_description: \"Café\" } } }",
+    "json": {
+      "update": {
+        "componentId": 14,
+        "currentSettings": [
+          {
+            "settingId": "display",
+            "settingDescription": "Display profile",
+            "option": {
+              "optionId": "day",
+              "optionDescription": "Café"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "domain": "camera",
+    "message": "PossibleSettingOptionsResponse",
+    "swift": "Mavsdk_Rpc_Camera_PossibleSettingOptionsResponse",
+    "textproto": "update { component_id: 27 setting_options { component_id: 27 setting_id: \"preview\" options { option_id: \"50\" } options { option_id: \"150\" } is_range: true } }",
+    "json": {
+      "update": {
+        "componentId": 27,
+        "settingOptions": [
+          {
+            "componentId": 27,
+            "settingId": "preview",
+            "options": [
+              {
+                "optionId": "50"
+              },
+              {
+                "optionId": "150"
+              }
+            ],
+            "isRange": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "domain": "param",
+    "message": "GetParamIntRequest",
+    "swift": "Mavsdk_Rpc_Param_GetParamIntRequest",
+    "textproto": "name: \"DEMO_INT\"",
+    "json": {
+      "name": "DEMO_INT"
+    },
+    "name_suffix": ""
+  },
+  {
+    "domain": "param",
+    "message": "GetParamIntResponse",
+    "swift": "Mavsdk_Rpc_Param_GetParamIntResponse",
+    "textproto": "param_result { result: RESULT_SUCCESS } value: -2147483648",
+    "json": {
+      "paramResult": {
+        "result": "RESULT_SUCCESS"
+      },
+      "value": -2147483648
+    },
+    "name_suffix": "Value"
+  },
+  {
+    "domain": "param",
+    "message": "GetParamIntResponse",
+    "swift": "Mavsdk_Rpc_Param_GetParamIntResponse",
+    "textproto": "param_result { result: RESULT_READ_FAIL result_str: \"Fixture read failed\" }",
+    "json": {
+      "paramResult": {
+        "result": "RESULT_READ_FAIL",
+        "resultStr": "Fixture read failed"
+      }
+    },
+    "name_suffix": "Error"
+  },
+  {
+    "domain": "param",
+    "message": "GetParamFloatRequest",
+    "swift": "Mavsdk_Rpc_Param_GetParamFloatRequest",
+    "textproto": "name: \"DEMO_FRAC\"",
+    "json": {
+      "name": "DEMO_FRAC"
+    },
+    "name_suffix": ""
+  },
+  {
+    "domain": "param",
+    "message": "GetParamFloatResponse",
+    "swift": "Mavsdk_Rpc_Param_GetParamFloatResponse",
+    "textproto": "param_result { result: RESULT_SUCCESS } value: -0.625",
+    "json": {
+      "paramResult": {
+        "result": "RESULT_SUCCESS"
+      },
+      "value": -0.625
+    },
+    "name_suffix": "Value"
+  },
+  {
+    "domain": "param",
+    "message": "GetParamFloatResponse",
+    "swift": "Mavsdk_Rpc_Param_GetParamFloatResponse",
+    "textproto": "param_result { result: RESULT_READ_FAIL result_str: \"Fixture read failed\" }",
+    "json": {
+      "paramResult": {
+        "result": "RESULT_READ_FAIL",
+        "resultStr": "Fixture read failed"
+      }
+    },
+    "name_suffix": "Error"
+  },
+  {
+    "domain": "param",
+    "message": "GetParamCustomRequest",
+    "swift": "Mavsdk_Rpc_Param_GetParamCustomRequest",
+    "textproto": "name: \"DEMO_LABEL\"",
+    "json": {
+      "name": "DEMO_LABEL"
+    },
+    "name_suffix": ""
+  },
+  {
+    "domain": "param",
+    "message": "GetParamCustomResponse",
+    "swift": "Mavsdk_Rpc_Param_GetParamCustomResponse",
+    "textproto": "param_result { result: RESULT_SUCCESS } value: \"café 雪\"",
+    "json": {
+      "paramResult": {
+        "result": "RESULT_SUCCESS"
+      },
+      "value": "café 雪"
+    },
+    "name_suffix": "Value"
+  },
+  {
+    "domain": "param",
+    "message": "GetParamCustomResponse",
+    "swift": "Mavsdk_Rpc_Param_GetParamCustomResponse",
+    "textproto": "param_result { result: RESULT_READ_FAIL result_str: \"Fixture read failed\" }",
+    "json": {
+      "paramResult": {
+        "result": "RESULT_READ_FAIL",
+        "resultStr": "Fixture read failed"
+      }
+    },
+    "name_suffix": "Error"
+  },
+  {
+    "domain": "param",
+    "message": "GetAllParamsRequest",
+    "swift": "Mavsdk_Rpc_Param_GetAllParamsRequest",
+    "textproto": "",
+    "json": {},
+    "name_suffix": ""
+  },
+  {
+    "domain": "param",
+    "message": "GetAllParamsResponse",
+    "swift": "Mavsdk_Rpc_Param_GetAllParamsResponse",
+    "textproto": "params { int_params { name: \"B\" value: -2 } int_params { name: \"A\" } float_params { name: \"F\" value: 1.25 } custom_params { name: \"S\" value: \"✓\" } }",
+    "json": {
+      "params": {
+        "intParams": [
+          {
+            "name": "B",
+            "value": -2
+          },
+          {
+            "name": "A"
+          }
+        ],
+        "floatParams": [
+          {
+            "name": "F",
+            "value": 1.25
+          }
+        ],
+        "customParams": [
+          {
+            "name": "S",
+            "value": "✓"
+          }
+        ]
+      }
+    },
+    "name_suffix": "Mixed"
+  },
+  {
+    "domain": "param",
+    "message": "GetAllParamsResponse",
+    "swift": "Mavsdk_Rpc_Param_GetAllParamsResponse",
+    "textproto": "params {}",
+    "json": {
+      "params": {}
+    },
+    "name_suffix": "Empty"
+  },
+  {
+    "domain": "param",
+    "message": "GetAllParamsResponse",
+    "swift": "Mavsdk_Rpc_Param_GetAllParamsResponse",
+    "textproto": "",
+    "json": {},
+    "name_suffix": "Missing"
+  },
+  {
+    "domain": "camera",
+    "message": "CameraListResponse",
+    "swift": "Mavsdk_Rpc_Camera_CameraListResponse",
+    "textproto": "camera_list { cameras { component_id: 17 vendor_name: \"Atelier\" model_name: \"Ébauche\" focal_length_mm: 7.5 horizontal_sensor_size_mm: 4.25 vertical_sensor_size_mm: 3.5 horizontal_resolution_px: 3000 vertical_resolution_px: 2000 } cameras { component_id: 42 model_name: \"B\" } }",
+    "json": {
+      "cameraList": {
+        "cameras": [
+          {
+            "componentId": 17,
+            "vendorName": "Atelier",
+            "modelName": "Ébauche",
+            "focalLengthMm": 7.5,
+            "horizontalSensorSizeMm": 4.25,
+            "verticalSensorSizeMm": 3.5,
+            "horizontalResolutionPx": 3000,
+            "verticalResolutionPx": 2000
+          },
+          {
+            "componentId": 42,
+            "modelName": "B"
+          }
+        ]
+      }
+    },
+    "name_suffix": "Inventory"
+  },
+  {
+    "domain": "camera",
+    "message": "CameraListResponse",
+    "swift": "Mavsdk_Rpc_Camera_CameraListResponse",
+    "textproto": "camera_list {}",
+    "json": {
+      "cameraList": {}
+    },
+    "name_suffix": "Empty"
+  },
+  {
+    "domain": "camera",
+    "message": "CameraListResponse",
+    "swift": "Mavsdk_Rpc_Camera_CameraListResponse",
+    "textproto": "",
+    "json": {},
+    "name_suffix": "Missing"
+  },
+  {
+    "domain": "camera",
+    "message": "StorageResponse",
+    "swift": "Mavsdk_Rpc_Camera_StorageResponse",
+    "textproto": "update { component_id: 42 storage { component_id: 27 used_storage_mib: 2.5 available_storage_mib: 7.5 total_storage_mib: 10 storage_status: STORAGE_STATUS_FORMATTED storage_id: 3 storage_type: STORAGE_TYPE_SD } }",
+    "json": {
+      "update": {
+        "componentId": 42,
+        "storage": {
+          "componentId": 27,
+          "usedStorageMib": 2.5,
+          "availableStorageMib": 7.5,
+          "totalStorageMib": 10,
+          "storageStatus": "STORAGE_STATUS_FORMATTED",
+          "storageId": 3,
+          "storageType": "STORAGE_TYPE_SD"
+        }
+      }
+    },
+    "name_suffix": "Report"
+  },
+  {
+    "domain": "camera",
+    "message": "StorageResponse",
+    "swift": "Mavsdk_Rpc_Camera_StorageResponse",
+    "textproto": "update { storage { storage_status: 101 storage_type: 102 } }",
+    "json": {
+      "update": {
+        "storage": {
+          "storageStatus": 101,
+          "storageType": 102
+        }
+      }
+    },
+    "name_suffix": "UnknownTypes"
+  },
+  {
+    "domain": "camera",
+    "message": "StorageResponse",
+    "swift": "Mavsdk_Rpc_Camera_StorageResponse",
+    "textproto": "update { storage {} }",
+    "json": {
+      "update": {
+        "storage": {}
+      }
+    },
+    "name_suffix": "EmptyReport"
+  },
+  {
+    "domain": "camera",
+    "message": "StorageResponse",
+    "swift": "Mavsdk_Rpc_Camera_StorageResponse",
+    "textproto": "update {}",
+    "json": {
+      "update": {}
+    },
+    "name_suffix": "MissingReport"
+  },
+  {
+    "domain": "camera",
+    "message": "StorageResponse",
+    "swift": "Mavsdk_Rpc_Camera_StorageResponse",
+    "textproto": "",
+    "json": {},
+    "name_suffix": "MissingUpdate"
+  },
+  {
+    "domain": "ftp",
+    "message": "ListDirectoryResponse",
+    "swift": "Mavsdk_Rpc_Ftp_ListDirectoryResponse",
+    "textproto": "ftp_result { result: RESULT_SUCCESS } data { entries { name: \"Café\" entry_type: ENTRY_TYPE_DIRECTORY } entries { name: \"example.txt\" entry_type: ENTRY_TYPE_FILE size_bytes: 18446744073709551615 modification_time_s: 1000 } entries { name: \"other\" entry_type: 99 } }",
+    "json": {
+      "ftpResult": {
+        "result": "RESULT_SUCCESS"
+      },
+      "data": {
+        "entries": [
+          {
+            "name": "Café",
+            "entryType": "ENTRY_TYPE_DIRECTORY"
+          },
+          {
+            "name": "example.txt",
+            "entryType": "ENTRY_TYPE_FILE",
+            "sizeBytes": "18446744073709551615",
+            "modificationTimeS": "1000"
+          },
+          {
+            "name": "other",
+            "entryType": 99
+          }
+        ]
+      }
+    },
+    "name_suffix": "Inventory"
+  },
+  {
+    "domain": "ftp",
+    "message": "ListDirectoryResponse",
+    "swift": "Mavsdk_Rpc_Ftp_ListDirectoryResponse",
+    "textproto": "ftp_result { result: RESULT_SUCCESS } data {}",
+    "json": {
+      "ftpResult": {
+        "result": "RESULT_SUCCESS"
+      },
+      "data": {}
+    },
+    "name_suffix": "Empty"
+  },
+  {
+    "domain": "ftp",
+    "message": "ListDirectoryResponse",
+    "swift": "Mavsdk_Rpc_Ftp_ListDirectoryResponse",
+    "textproto": "ftp_result { result: RESULT_SUCCESS }",
+    "json": {
+      "ftpResult": {
+        "result": "RESULT_SUCCESS"
+      }
+    },
+    "name_suffix": "Missing"
+  },
+  {
+    "domain": "ftp",
+    "message": "ListDirectoryResponse",
+    "swift": "Mavsdk_Rpc_Ftp_ListDirectoryResponse",
+    "textproto": "ftp_result { result: RESULT_TIMEOUT result_str: \"fixture timeout\" }",
+    "json": {
+      "ftpResult": {
+        "result": "RESULT_TIMEOUT",
+        "resultStr": "fixture timeout"
+      }
+    },
+    "name_suffix": "Failure"
+  }
+]

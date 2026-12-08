@@ -169,6 +169,10 @@ public class ActionServer {
         public let canAutoMode: Bool
         public let canGuidedMode: Bool
         public let canStabilizeMode: Bool
+        public let canAutoRtlMode: Bool
+        public let canAutoTakeoffMode: Bool
+        public let canAutoLandMode: Bool
+        public let canAutoLoiterMode: Bool
 
         
 
@@ -187,6 +191,15 @@ public class ActionServer {
          
          */
         public init(canAutoMode: Bool, canGuidedMode: Bool, canStabilizeMode: Bool) {
+            self.init(canAutoMode: canAutoMode, canGuidedMode: canGuidedMode, canStabilizeMode: canStabilizeMode,
+                      canAutoRtlMode: false, canAutoTakeoffMode: false, canAutoLandMode: false, canAutoLoiterMode: false)
+        }
+
+        public init(canAutoMode: Bool, canGuidedMode: Bool, canStabilizeMode: Bool, canAutoRtlMode: Bool, canAutoTakeoffMode: Bool, canAutoLandMode: Bool, canAutoLoiterMode: Bool) {
+            self.canAutoRtlMode = canAutoRtlMode
+            self.canAutoTakeoffMode = canAutoTakeoffMode
+            self.canAutoLandMode = canAutoLandMode
+            self.canAutoLoiterMode = canAutoLoiterMode
             self.canAutoMode = canAutoMode
             self.canGuidedMode = canGuidedMode
             self.canStabilizeMode = canStabilizeMode
@@ -210,17 +223,25 @@ public class ActionServer {
                 
             
 
+            rpcAllowableFlightModes.canAutoRtlMode = canAutoRtlMode
+            rpcAllowableFlightModes.canAutoTakeoffMode = canAutoTakeoffMode
+            rpcAllowableFlightModes.canAutoLandMode = canAutoLandMode
+            rpcAllowableFlightModes.canAutoLoiterMode = canAutoLoiterMode
             return rpcAllowableFlightModes
         }
 
         internal static func translateFromRpc(_ rpcAllowableFlightModes: Mavsdk_Rpc_ActionServer_AllowableFlightModes) -> AllowableFlightModes {
-            return AllowableFlightModes(canAutoMode: rpcAllowableFlightModes.canAutoMode, canGuidedMode: rpcAllowableFlightModes.canGuidedMode, canStabilizeMode: rpcAllowableFlightModes.canStabilizeMode)
+            return AllowableFlightModes(canAutoMode: rpcAllowableFlightModes.canAutoMode, canGuidedMode: rpcAllowableFlightModes.canGuidedMode, canStabilizeMode: rpcAllowableFlightModes.canStabilizeMode, canAutoRtlMode: rpcAllowableFlightModes.canAutoRtlMode, canAutoTakeoffMode: rpcAllowableFlightModes.canAutoTakeoffMode, canAutoLandMode: rpcAllowableFlightModes.canAutoLandMode, canAutoLoiterMode: rpcAllowableFlightModes.canAutoLoiterMode)
         }
 
         public static func == (lhs: AllowableFlightModes, rhs: AllowableFlightModes) -> Bool {
             return lhs.canAutoMode == rhs.canAutoMode
                 && lhs.canGuidedMode == rhs.canGuidedMode
                 && lhs.canStabilizeMode == rhs.canStabilizeMode
+                && lhs.canAutoRtlMode == rhs.canAutoRtlMode
+                && lhs.canAutoTakeoffMode == rhs.canAutoTakeoffMode
+                && lhs.canAutoLandMode == rhs.canAutoLandMode
+                && lhs.canAutoLoiterMode == rhs.canAutoLoiterMode
         }
     }
 

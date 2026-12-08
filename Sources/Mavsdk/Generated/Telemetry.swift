@@ -968,65 +968,71 @@ public class Telemetry {
         }
     }
 
-    /**
-     Battery type.
-     */
+    /// Battery readings from MAVSDK 4.3.0.
     public struct Battery: Equatable {
         public let id: UInt32
         public let voltageV: Float
+        /// Legacy Swift API uses a 0–1 fraction.
         public let remainingPercent: Float
+        /// State of charge in 0–100 percent, matching the v4 wire unit.
+        public var stateOfChargePercent: Float { remainingPercent * 100 }
+        public let temperatureCelsius: Float?
+        public let currentAmps: Float?
+        public let consumedAmpHours: Float?
+        public let remainingSeconds: Float?
+        /// The v4 battery classification, including previously unknown values.
+        public let functionRawValue: Int
 
-        
-
-        /**
-         Initializes a new `Battery`.
-
-         
-         - Parameters:
-            
-            - id:  Battery ID, for systems with multiple batteries
-            
-            - voltageV:  Voltage in volts
-            
-            - remainingPercent:  Estimated battery remaining (range: 0.0 to 1.0)
-            
-         
-         */
         public init(id: UInt32, voltageV: Float, remainingPercent: Float) {
+            self.init(id: id, voltageV: voltageV, remainingPercent: remainingPercent,
+                      temperatureCelsius: nil, currentAmps: nil, consumedAmpHours: nil, remainingSeconds: nil, functionRawValue: 0)
+        }
+
+        public init(id: UInt32, voltageV: Float, remainingPercent: Float,
+                    temperatureCelsius: Float? = nil, currentAmps: Float? = nil,
+                    consumedAmpHours: Float? = nil, remainingSeconds: Float? = nil,
+                    functionRawValue: Int = 0) {
             self.id = id
             self.voltageV = voltageV
             self.remainingPercent = remainingPercent
-        }
-
-        internal var rpcBattery: Mavsdk_Rpc_Telemetry_Battery {
-            var rpcBattery = Mavsdk_Rpc_Telemetry_Battery()
-            
-                
-            rpcBattery.id = id
-                
-            
-            
-                
-            rpcBattery.voltageV = voltageV
-                
-            
-            
-                
-            rpcBattery.remainingPercent = remainingPercent
-                
-            
-
-            return rpcBattery
-        }
-
-        internal static func translateFromRpc(_ rpcBattery: Mavsdk_Rpc_Telemetry_Battery) -> Battery {
-            return Battery(id: rpcBattery.id, voltageV: rpcBattery.voltageV, remainingPercent: rpcBattery.remainingPercent)
+            self.temperatureCelsius = temperatureCelsius
+            self.currentAmps = currentAmps
+            self.consumedAmpHours = consumedAmpHours
+            self.remainingSeconds = remainingSeconds
+            self.functionRawValue = functionRawValue
         }
 
         public static func == (lhs: Battery, rhs: Battery) -> Bool {
-            return lhs.id == rhs.id
-                && lhs.voltageV == rhs.voltageV
-                && lhs.remainingPercent == rhs.remainingPercent
+            lhs.id == rhs.id && lhs.voltageV == rhs.voltageV &&
+                lhs.remainingPercent == rhs.remainingPercent && lhs.temperatureCelsius == rhs.temperatureCelsius &&
+                lhs.currentAmps == rhs.currentAmps && lhs.consumedAmpHours == rhs.consumedAmpHours &&
+                lhs.remainingSeconds == rhs.remainingSeconds && lhs.functionRawValue == rhs.functionRawValue
+        }
+
+        internal var rpcBattery: Mavsdk_Rpc_Telemetry_Battery {
+            .with {
+                $0.id = id
+                $0.temperatureDegc = temperatureCelsius ?? .nan
+                $0.voltageV = voltageV
+                $0.currentBatteryA = currentAmps ?? .nan
+                $0.capacityConsumedAh = consumedAmpHours ?? .nan
+                $0.remainingPercent = stateOfChargePercent
+                $0.timeRemainingS = remainingSeconds ?? .nan
+                $0.batteryFunction = .init(rawValue: functionRawValue) ?? .unknown
+            }
+        }
+
+        internal static func translateFromRpc(_ wire: Mavsdk_Rpc_Telemetry_Battery) -> Battery {
+            func known(_ number: Float) -> Float? { number.isNaN ? nil : number }
+            return Battery(id: wire.id, voltageV: wire.voltageV, remainingPercent: wire.remainingPercent / 100,
+                           temperatureCelsius: known(wire.temperatureDegc), currentAmps: known(wire.currentBatteryA),
+                           consumedAmpHours: known(wire.capacityConsumedAh), remainingSeconds: known(wire.timeRemainingS),
+                           functionRawValue: wire.batteryFunction.rawValue)
+        }
+
+        internal static func translateResponse(_ response: Mavsdk_Rpc_Telemetry_BatteryResponse) throws -> Battery {
+            guard response.hasBattery else { throw RuntimeTelemetryError("Missing battery payload") }
+            return translateFromRpc(response.battery)
         }
     }
 
@@ -1694,7 +1700,7 @@ public class Telemetry {
         public let maximumDistanceM: Float
         public let currentDistanceM: Float
 
-        
+        public let orientation: EulerAngle?
 
         /**
          Initializes a new `DistanceSensor`.
@@ -1711,9 +1717,14 @@ public class Telemetry {
          
          */
         public init(minimumDistanceM: Float, maximumDistanceM: Float, currentDistanceM: Float) {
+            self.init(minimumDistanceM: minimumDistanceM, maximumDistanceM: maximumDistanceM, currentDistanceM: currentDistanceM, orientation: nil)
+        }
+
+        public init(minimumDistanceM: Float, maximumDistanceM: Float, currentDistanceM: Float, orientation: EulerAngle?) {
             self.minimumDistanceM = minimumDistanceM
             self.maximumDistanceM = maximumDistanceM
             self.currentDistanceM = currentDistanceM
+            self.orientation = orientation
         }
 
         internal var rpcDistanceSensor: Mavsdk_Rpc_Telemetry_DistanceSensor {
@@ -1734,17 +1745,19 @@ public class Telemetry {
                 
             
 
+            if let orientation { rpcDistanceSensor.orientation = orientation.rpcEulerAngle }
             return rpcDistanceSensor
         }
 
         internal static func translateFromRpc(_ rpcDistanceSensor: Mavsdk_Rpc_Telemetry_DistanceSensor) -> DistanceSensor {
-            return DistanceSensor(minimumDistanceM: rpcDistanceSensor.minimumDistanceM, maximumDistanceM: rpcDistanceSensor.maximumDistanceM, currentDistanceM: rpcDistanceSensor.currentDistanceM)
+            return DistanceSensor(minimumDistanceM: rpcDistanceSensor.minimumDistanceM, maximumDistanceM: rpcDistanceSensor.maximumDistanceM, currentDistanceM: rpcDistanceSensor.currentDistanceM, orientation: rpcDistanceSensor.hasOrientation ? EulerAngle.translateFromRpc(rpcDistanceSensor.orientation) : nil)
         }
 
         public static func == (lhs: DistanceSensor, rhs: DistanceSensor) -> Bool {
             return lhs.minimumDistanceM == rhs.minimumDistanceM
                 && lhs.maximumDistanceM == rhs.maximumDistanceM
                 && lhs.currentDistanceM == rhs.currentDistanceM
+                && lhs.orientation == rhs.orientation
         }
     }
 
@@ -2014,7 +2027,7 @@ public class Telemetry {
         public let longitudeDeg: Double
         public let absoluteAltitudeM: Float
 
-        
+        public let timestampUs: UInt64
 
         /**
          Initializes a new `GroundTruth`.
@@ -2031,9 +2044,14 @@ public class Telemetry {
          
          */
         public init(latitudeDeg: Double, longitudeDeg: Double, absoluteAltitudeM: Float) {
+            self.init(latitudeDeg: latitudeDeg, longitudeDeg: longitudeDeg, absoluteAltitudeM: absoluteAltitudeM, timestampUs: 0)
+        }
+
+        public init(latitudeDeg: Double, longitudeDeg: Double, absoluteAltitudeM: Float, timestampUs: UInt64) {
             self.latitudeDeg = latitudeDeg
             self.longitudeDeg = longitudeDeg
             self.absoluteAltitudeM = absoluteAltitudeM
+            self.timestampUs = timestampUs
         }
 
         internal var rpcGroundTruth: Mavsdk_Rpc_Telemetry_GroundTruth {
@@ -2054,17 +2072,19 @@ public class Telemetry {
                 
             
 
+            rpcGroundTruth.timestampUs = timestampUs
             return rpcGroundTruth
         }
 
         internal static func translateFromRpc(_ rpcGroundTruth: Mavsdk_Rpc_Telemetry_GroundTruth) -> GroundTruth {
-            return GroundTruth(latitudeDeg: rpcGroundTruth.latitudeDeg, longitudeDeg: rpcGroundTruth.longitudeDeg, absoluteAltitudeM: rpcGroundTruth.absoluteAltitudeM)
+            return GroundTruth(latitudeDeg: rpcGroundTruth.latitudeDeg, longitudeDeg: rpcGroundTruth.longitudeDeg, absoluteAltitudeM: rpcGroundTruth.absoluteAltitudeM, timestampUs: rpcGroundTruth.timestampUs)
         }
 
         public static func == (lhs: GroundTruth, rhs: GroundTruth) -> Bool {
             return lhs.latitudeDeg == rhs.latitudeDeg
                 && lhs.longitudeDeg == rhs.longitudeDeg
                 && lhs.absoluteAltitudeM == rhs.absoluteAltitudeM
+                && lhs.timestampUs == rhs.timestampUs
         }
     }
 
@@ -2075,6 +2095,9 @@ public class Telemetry {
         public let airspeedMS: Float
         public let throttlePercentage: Float
         public let climbRateMS: Float
+        public let groundspeedMS: Float
+        public let headingDeg: Float
+        public let absoluteAltitudeM: Float
 
         
 
@@ -2093,9 +2116,16 @@ public class Telemetry {
          
          */
         public init(airspeedMS: Float, throttlePercentage: Float, climbRateMS: Float) {
+            self.init(airspeedMS: airspeedMS, throttlePercentage: throttlePercentage, climbRateMS: climbRateMS, groundspeedMS: 0, headingDeg: 0, absoluteAltitudeM: 0)
+        }
+
+        public init(airspeedMS: Float, throttlePercentage: Float, climbRateMS: Float, groundspeedMS: Float, headingDeg: Float, absoluteAltitudeM: Float) {
             self.airspeedMS = airspeedMS
             self.throttlePercentage = throttlePercentage
             self.climbRateMS = climbRateMS
+            self.groundspeedMS = groundspeedMS
+            self.headingDeg = headingDeg
+            self.absoluteAltitudeM = absoluteAltitudeM
         }
 
         internal var rpcFixedwingMetrics: Mavsdk_Rpc_Telemetry_FixedwingMetrics {
@@ -2116,17 +2146,23 @@ public class Telemetry {
                 
             
 
+            rpcFixedwingMetrics.groundspeedMS = groundspeedMS
+            rpcFixedwingMetrics.headingDeg = headingDeg
+            rpcFixedwingMetrics.absoluteAltitudeM = absoluteAltitudeM
             return rpcFixedwingMetrics
         }
 
         internal static func translateFromRpc(_ rpcFixedwingMetrics: Mavsdk_Rpc_Telemetry_FixedwingMetrics) -> FixedwingMetrics {
-            return FixedwingMetrics(airspeedMS: rpcFixedwingMetrics.airspeedMS, throttlePercentage: rpcFixedwingMetrics.throttlePercentage, climbRateMS: rpcFixedwingMetrics.climbRateMS)
+            return FixedwingMetrics(airspeedMS: rpcFixedwingMetrics.airspeedMS, throttlePercentage: rpcFixedwingMetrics.throttlePercentage, climbRateMS: rpcFixedwingMetrics.climbRateMS, groundspeedMS: rpcFixedwingMetrics.groundspeedMS, headingDeg: rpcFixedwingMetrics.headingDeg, absoluteAltitudeM: rpcFixedwingMetrics.absoluteAltitudeM)
         }
 
         public static func == (lhs: FixedwingMetrics, rhs: FixedwingMetrics) -> Bool {
             return lhs.airspeedMS == rhs.airspeedMS
                 && lhs.throttlePercentage == rhs.throttlePercentage
                 && lhs.climbRateMS == rhs.climbRateMS
+                && lhs.groundspeedMS == rhs.groundspeedMS
+                && lhs.headingDeg == rhs.headingDeg
+                && lhs.absoluteAltitudeM == rhs.absoluteAltitudeM
         }
     }
 
@@ -2593,73 +2629,53 @@ public class Telemetry {
 
 
     private func createPositionObservable() -> Observable<Position> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribePositionRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribePosition(request, handler: { (response) in
-
-                
-                     
-                let position = Position.translateFromRpc(response.position)
-                
-
-                
-                observer.onNext(position)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribePosition(.init(), handler: $0) },
+                               decode: { reply in
+            guard reply.hasPosition else { throw RuntimeTelemetryError("Missing position payload") }
+            return Position.translateFromRpc(reply.position)
+        })
     }
 
 
-    /**
-     Subscribe to 'home position' updates.
-     */
-    public lazy var home: Observable<Position> = createHomeObservable()
+    /// The 4.3.0 home position sample. The timestamp may be epoch or boot relative.
+    public struct HomePosition: Equatable {
+        public let timestampUs: UInt64
+        /// Geographic position projected to the existing public position type.
+        public let position: Position
+        public let localNorthM: Float
+        public let localEastM: Float
+        public let localDownM: Float
+        public let surfaceOrientation: Quaternion?
+        public let approachNorthM: Float
+        public let approachEastM: Float
+        public let approachDownM: Float
 
-
-
-    private func createHomeObservable() -> Observable<Position> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeHomeRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeHome(request, handler: { (response) in
-
-                
-                     
-                let home = Position.translateFromRpc(response.home)
-                
-
-                
-                observer.onNext(home)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
+        init(_ wire: Mavsdk_Rpc_Telemetry_HomePosition) {
+            timestampUs = wire.timestampUs
+            position = Position(latitudeDeg: wire.latitudeDeg, longitudeDeg: wire.longitudeDeg,
+                                absoluteAltitudeM: wire.absoluteAltitudeM, relativeAltitudeM: wire.relativeAltitudeM)
+            localNorthM = wire.localNorthM
+            localEastM = wire.localEastM
+            localDownM = wire.localDownM
+            surfaceOrientation = wire.hasQ ? Quaternion.translateFromRpc(wire.q) : nil
+            approachNorthM = wire.approachNorthM
+            approachEastM = wire.approachEastM
+            approachDownM = wire.approachDownM
         }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
     }
 
+    /// Subscribe to the geographic projection retained for existing Swift callers.
+    public lazy var home: Observable<Position> = homePosition.map(\.position)
+
+    /// Subscribe to the full home sample from the 4.3.0 server.
+    public lazy var homePosition: Observable<HomePosition> = createHomePositionObservable()
+
+    private func createHomePositionObservable() -> Observable<HomePosition> {
+        checkedTelemetryStream(start: { [service] in service.subscribeHome(.init(), handler: $0) }) { reply in
+            guard reply.hasHome else { throw RuntimeTelemetryError("Missing home position payload") }
+            return HomePosition(reply.home)
+        }
+    }
 
     /**
      Subscribe to in-air updates.
@@ -2669,34 +2685,8 @@ public class Telemetry {
 
 
     private func createInAirObservable() -> Observable<Bool> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeInAirRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeInAir(request, handler: { (response) in
-
-                
-                     
-                let inAir = response.isInAir
-                    
-                
-
-                
-                observer.onNext(inAir)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeInAir(.init(), handler: $0) },
+                               decode: { $0.isInAir })
     }
 
 
@@ -2708,33 +2698,8 @@ public class Telemetry {
 
 
     private func createLandedStateObservable() -> Observable<LandedState> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeLandedStateRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeLandedState(request, handler: { (response) in
-
-                
-                     
-                let landedState = LandedState.translateFromRpc(response.landedState)
-                
-
-                
-                observer.onNext(landedState)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeLandedState(.init(), handler: $0) },
+                               decode: { LandedState.translateFromRpc($0.landedState) })
     }
 
 
@@ -2746,34 +2711,8 @@ public class Telemetry {
 
 
     private func createArmedObservable() -> Observable<Bool> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeArmedRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeArmed(request, handler: { (response) in
-
-                
-                     
-                let armed = response.isArmed
-                    
-                
-
-                
-                observer.onNext(armed)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeArmed(.init(), handler: $0) },
+                               decode: { $0.isArmed })
     }
 
 
@@ -2785,33 +2724,8 @@ public class Telemetry {
 
 
     private func createVtolStateObservable() -> Observable<VtolState> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeVtolStateRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeVtolState(request, handler: { (response) in
-
-                
-                     
-                let vtolState = VtolState.translateFromRpc(response.vtolState)
-                
-
-                
-                observer.onNext(vtolState)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeVtolState(.init(), handler: $0) },
+                               decode: { VtolState.translateFromRpc($0.vtolState) })
     }
 
 
@@ -2823,33 +2737,11 @@ public class Telemetry {
 
 
     private func createAttitudeQuaternionObservable() -> Observable<Quaternion> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeAttitudeQuaternionRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeAttitudeQuaternion(request, handler: { (response) in
-
-                
-                     
-                let attitudeQuaternion = Quaternion.translateFromRpc(response.attitudeQuaternion)
-                
-
-                
-                observer.onNext(attitudeQuaternion)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeAttitudeQuaternion(.init(), handler: $0) },
+                               decode: { reply in
+            guard reply.hasAttitudeQuaternion else { throw RuntimeTelemetryError("Missing attitudeQuaternion payload") }
+            return Quaternion.translateFromRpc(reply.attitudeQuaternion)
+        })
     }
 
 
@@ -2861,33 +2753,11 @@ public class Telemetry {
 
 
     private func createAttitudeEulerObservable() -> Observable<EulerAngle> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeAttitudeEulerRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeAttitudeEuler(request, handler: { (response) in
-
-                
-                     
-                let attitudeEuler = EulerAngle.translateFromRpc(response.attitudeEuler)
-                
-
-                
-                observer.onNext(attitudeEuler)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeAttitudeEuler(.init(), handler: $0) },
+                               decode: { reply in
+            guard reply.hasAttitudeEuler else { throw RuntimeTelemetryError("Missing attitudeEuler payload") }
+            return EulerAngle.translateFromRpc(reply.attitudeEuler)
+        })
     }
 
 
@@ -2899,109 +2769,51 @@ public class Telemetry {
 
 
     private func createAttitudeAngularVelocityBodyObservable() -> Observable<AngularVelocityBody> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeAttitudeAngularVelocityBodyRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeAttitudeAngularVelocityBody(request, handler: { (response) in
-
-                
-                     
-                let attitudeAngularVelocityBody = AngularVelocityBody.translateFromRpc(response.attitudeAngularVelocityBody)
-                
-
-                
-                observer.onNext(attitudeAngularVelocityBody)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeAttitudeAngularVelocityBody(.init(), handler: $0) },
+                               decode: { reply in
+            guard reply.hasAttitudeAngularVelocityBody else { throw RuntimeTelemetryError("Missing attitudeAngularVelocityBody payload") }
+            return AngularVelocityBody.translateFromRpc(reply.attitudeAngularVelocityBody)
+        })
     }
 
 
     /**
      Subscribe to 'camera attitude' updates (quaternion).
      */
+    @available(*, deprecated, message: "No camera-orientation telemetry stream exists in the packaged v4 server; aircraft attitude is not a substitute.")
     public lazy var cameraAttitudeQuaternion: Observable<Quaternion> = createCameraAttitudeQuaternionObservable()
 
 
 
     private func createCameraAttitudeQuaternionObservable() -> Observable<Quaternion> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeCameraAttitudeQuaternionRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeCameraAttitudeQuaternion(request, handler: { (response) in
-
-                
-                     
-                let cameraAttitudeQuaternion = Quaternion.translateFromRpc(response.attitudeQuaternion)
-                
-
-                
-                observer.onNext(cameraAttitudeQuaternion)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
+        // Older servers can still support this actual camera stream.
+        checkedTelemetryStream(start: { [service] in service.subscribeCameraAttitudeQuaternion(.init(), handler: $0) },
+                               decode: { reply in
+            guard reply.hasAttitudeQuaternion else { throw RuntimeTelemetryError("Missing camera attitudeQuaternion payload") }
+            return Quaternion.translateFromRpc(reply.attitudeQuaternion)
+        }).catch { error in
+            .error(LegacyRPCUnavailable.map(error, api: "Telemetry.cameraAttitudeQuaternion", migration: "No camera-orientation telemetry stream exists in the packaged v4 server; aircraft attitude is not a substitute."))
         }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
     }
 
 
     /**
      Subscribe to 'camera attitude' updates (Euler).
      */
+    @available(*, deprecated, message: "No camera-orientation telemetry stream exists in the packaged v4 server; aircraft attitude is not a substitute.")
     public lazy var cameraAttitudeEuler: Observable<EulerAngle> = createCameraAttitudeEulerObservable()
 
 
 
     private func createCameraAttitudeEulerObservable() -> Observable<EulerAngle> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeCameraAttitudeEulerRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeCameraAttitudeEuler(request, handler: { (response) in
-
-                
-                     
-                let cameraAttitudeEuler = EulerAngle.translateFromRpc(response.attitudeEuler)
-                
-
-                
-                observer.onNext(cameraAttitudeEuler)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
+        // Older servers can still support this actual camera stream.
+        checkedTelemetryStream(start: { [service] in service.subscribeCameraAttitudeEuler(.init(), handler: $0) },
+                               decode: { reply in
+            guard reply.hasAttitudeEuler else { throw RuntimeTelemetryError("Missing camera attitudeEuler payload") }
+            return EulerAngle.translateFromRpc(reply.attitudeEuler)
+        }).catch { error in
+            .error(LegacyRPCUnavailable.map(error, api: "Telemetry.cameraAttitudeEuler", migration: "No camera-orientation telemetry stream exists in the packaged v4 server; aircraft attitude is not a substitute."))
         }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
     }
 
 
@@ -3013,33 +2825,11 @@ public class Telemetry {
 
 
     private func createVelocityNedObservable() -> Observable<VelocityNed> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeVelocityNedRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeVelocityNed(request, handler: { (response) in
-
-                
-                     
-                let velocityNed = VelocityNed.translateFromRpc(response.velocityNed)
-                
-
-                
-                observer.onNext(velocityNed)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeVelocityNed(.init(), handler: $0) },
+                               decode: { reply in
+            guard reply.hasVelocityNed else { throw RuntimeTelemetryError("Missing velocityNed payload") }
+            return VelocityNed.translateFromRpc(reply.velocityNed)
+        })
     }
 
 
@@ -3051,33 +2841,11 @@ public class Telemetry {
 
 
     private func createGpsInfoObservable() -> Observable<GpsInfo> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeGpsInfoRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeGpsInfo(request, handler: { (response) in
-
-                
-                     
-                let gpsInfo = GpsInfo.translateFromRpc(response.gpsInfo)
-                
-
-                
-                observer.onNext(gpsInfo)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeGpsInfo(.init(), handler: $0) },
+                               decode: { reply in
+            guard reply.hasGpsInfo else { throw RuntimeTelemetryError("Missing gpsInfo payload") }
+            return GpsInfo.translateFromRpc(reply.gpsInfo)
+        })
     }
 
 
@@ -3089,33 +2857,11 @@ public class Telemetry {
 
 
     private func createRawGpsObservable() -> Observable<RawGps> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeRawGpsRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeRawGps(request, handler: { (response) in
-
-                
-                     
-                let rawGps = RawGps.translateFromRpc(response.rawGps)
-                
-
-                
-                observer.onNext(rawGps)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeRawGps(.init(), handler: $0) },
+                               decode: {
+            guard $0.hasRawGps else { throw RuntimeTelemetryError("Missing rawGps payload") }
+            return RawGps.translateFromRpc($0.rawGps)
+        })
     }
 
 
@@ -3127,35 +2873,37 @@ public class Telemetry {
 
 
     private func createBatteryObservable() -> Observable<Battery> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeBatteryRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeBattery(request, handler: { (response) in
-
-                
-                     
-                let battery = Battery.translateFromRpc(response.battery)
-                
-
-                
-                observer.onNext(battery)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeBattery(.init(), handler: $0) },
+                               decode: Battery.translateResponse)
     }
 
+    /// Share only real readings, terminate on missing data, and propagate final gRPC status.
+    private func checkedTelemetryStream<Request, Reply, Value>(
+        start: @escaping (@escaping (Reply) -> Void) -> ServerStreamingCall<Request, Reply>,
+        decode: @escaping (Reply) throws -> Value
+    ) -> Observable<Value> {
+        Observable<Value>.create { observer in
+            // Both callbacks execute on the gRPC event loop for the call.
+            var failed = false
+            let call = start { response in
+                guard !failed else { return }
+                do { observer.onNext(try decode(response)) }
+                catch {
+                    failed = true
+                    observer.onError(error)
+                }
+            }
+            call.status.whenComplete { result in
+                guard !failed else { return }
+                switch result {
+                case .success(let status) where status.code == .ok: observer.onCompleted()
+                case .success(let status): observer.onError(status)
+                case .failure(let error): observer.onError(error)
+                }
+            }
+            return Disposables.create { call.cancel(promise: nil) }
+        }.observe(on: scheduler).share(replay: 1)
+    }
 
     /**
      Subscribe to 'flight mode' updates.
@@ -3203,35 +2951,11 @@ public class Telemetry {
 
 
     private func createHealthObservable() -> Observable<Health> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeHealthRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeHealth(request, handler: { (response) in
-
-                
-                     
-                let health = Health.translateFromRpc(response.health)
-                
-
-                
-                observer.onNext(health)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
+        checkedTelemetryStream(start: { [service] in service.subscribeHealth(.init(), handler: $0) }) { reply in
+            guard reply.hasHealth else { throw RuntimeTelemetryError("Missing health payload") }
+            return Health.translateFromRpc(reply.health)
         }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
     }
-
 
     /**
      Subscribe to 'RC status' updates.
@@ -3241,33 +2965,11 @@ public class Telemetry {
 
 
     private func createRcStatusObservable() -> Observable<RcStatus> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeRcStatusRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeRcStatus(request, handler: { (response) in
-
-                
-                     
-                let rcStatus = RcStatus.translateFromRpc(response.rcStatus)
-                
-
-                
-                observer.onNext(rcStatus)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeRcStatus(.init(), handler: $0) },
+                               decode: { reply in
+            guard reply.hasRcStatus else { throw RuntimeTelemetryError("Missing rcStatus payload") }
+            return RcStatus.translateFromRpc(reply.rcStatus)
+        })
     }
 
 
@@ -3279,35 +2981,11 @@ public class Telemetry {
 
 
     private func createStatusTextObservable() -> Observable<StatusText> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeStatusTextRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeStatusText(request, handler: { (response) in
-
-                
-                     
-                let statusText = StatusText.translateFromRpc(response.statusText)
-                
-
-                
-                observer.onNext(statusText)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
+        checkedTelemetryStream(start: { [service] in service.subscribeStatusText(.init(), handler: $0) }) { reply in
+            guard reply.hasStatusText else { throw RuntimeTelemetryError("Missing statusText payload") }
+            return StatusText.translateFromRpc(reply.statusText)
         }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
     }
-
 
     /**
      Subscribe to 'actuator control target' updates.
@@ -3393,33 +3071,10 @@ public class Telemetry {
 
 
     private func createOdometryObservable() -> Observable<Odometry> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeOdometryRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeOdometry(request, handler: { (response) in
-
-                
-                     
-                let odometry = Odometry.translateFromRpc(response.odometry)
-                
-
-                
-                observer.onNext(odometry)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
+        checkedTelemetryStream(start: { [service] in service.subscribeOdometry(.init(), handler: $0) }) {
+            guard $0.hasOdometry else { throw RuntimeTelemetryError("Missing odometry payload") }
+            return Odometry.translateFromRpc($0.odometry)
         }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
     }
 
 
@@ -3431,33 +3086,10 @@ public class Telemetry {
 
 
     private func createPositionVelocityNedObservable() -> Observable<PositionVelocityNed> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribePositionVelocityNedRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribePositionVelocityNed(request, handler: { (response) in
-
-                
-                     
-                let positionVelocityNed = PositionVelocityNed.translateFromRpc(response.positionVelocityNed)
-                
-
-                
-                observer.onNext(positionVelocityNed)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
+        checkedTelemetryStream(start: { [service] in service.subscribePositionVelocityNed(.init(), handler: $0) }) {
+            guard $0.hasPositionVelocityNed else { throw RuntimeTelemetryError("Missing positionVelocityNed payload") }
+            return PositionVelocityNed.translateFromRpc($0.positionVelocityNed)
         }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
     }
 
 
@@ -3469,33 +3101,10 @@ public class Telemetry {
 
 
     private func createGroundTruthObservable() -> Observable<GroundTruth> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeGroundTruthRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeGroundTruth(request, handler: { (response) in
-
-                
-                     
-                let groundTruth = GroundTruth.translateFromRpc(response.groundTruth)
-                
-
-                
-                observer.onNext(groundTruth)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
+        checkedTelemetryStream(start: { [service] in service.subscribeGroundTruth(.init(), handler: $0) }) {
+            guard $0.hasGroundTruth else { throw RuntimeTelemetryError("Missing groundTruth payload") }
+            return GroundTruth.translateFromRpc($0.groundTruth)
         }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
     }
 
 
@@ -3507,33 +3116,11 @@ public class Telemetry {
 
 
     private func createFixedwingMetricsObservable() -> Observable<FixedwingMetrics> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeFixedwingMetricsRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeFixedwingMetrics(request, handler: { (response) in
-
-                
-                     
-                let fixedwingMetrics = FixedwingMetrics.translateFromRpc(response.fixedwingMetrics)
-                
-
-                
-                observer.onNext(fixedwingMetrics)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeFixedwingMetrics(.init(), handler: $0) },
+                               decode: {
+            guard $0.hasFixedwingMetrics else { throw RuntimeTelemetryError("Missing fixedwingMetrics payload") }
+            return FixedwingMetrics.translateFromRpc($0.fixedwingMetrics)
+        })
     }
 
 
@@ -3545,33 +3132,11 @@ public class Telemetry {
 
 
     private func createImuObservable() -> Observable<Imu> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeImuRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeImu(request, handler: { (response) in
-
-                
-                     
-                let imu = Imu.translateFromRpc(response.imu)
-                
-
-                
-                observer.onNext(imu)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeImu(.init(), handler: $0) },
+                               decode: { reply in
+            guard reply.hasImu else { throw RuntimeTelemetryError("Missing imu payload") }
+            return Imu.translateFromRpc(reply.imu)
+        })
     }
 
 
@@ -3583,33 +3148,11 @@ public class Telemetry {
 
 
     private func createScaledImuObservable() -> Observable<Imu> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeScaledImuRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeScaledImu(request, handler: { (response) in
-
-                
-                     
-                let scaledImu = Imu.translateFromRpc(response.imu)
-                
-
-                
-                observer.onNext(scaledImu)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeScaledImu(.init(), handler: $0) },
+                               decode: { reply in
+            guard reply.hasImu else { throw RuntimeTelemetryError("Missing imu payload") }
+            return Imu.translateFromRpc(reply.imu)
+        })
     }
 
 
@@ -3621,33 +3164,11 @@ public class Telemetry {
 
 
     private func createRawImuObservable() -> Observable<Imu> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeRawImuRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeRawImu(request, handler: { (response) in
-
-                
-                     
-                let rawImu = Imu.translateFromRpc(response.imu)
-                
-
-                
-                observer.onNext(rawImu)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeRawImu(.init(), handler: $0) },
+                               decode: { reply in
+            guard reply.hasImu else { throw RuntimeTelemetryError("Missing imu payload") }
+            return Imu.translateFromRpc(reply.imu)
+        })
     }
 
 
@@ -3659,34 +3180,8 @@ public class Telemetry {
 
 
     private func createHealthAllOkObservable() -> Observable<Bool> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeHealthAllOkRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeHealthAllOk(request, handler: { (response) in
-
-                
-                     
-                let healthAllOk = response.isHealthAllOk
-                    
-                
-
-                
-                observer.onNext(healthAllOk)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeHealthAllOk(.init(), handler: $0) },
+                               decode: { $0.isHealthAllOk })
     }
 
 
@@ -3698,36 +3193,9 @@ public class Telemetry {
 
 
     private func createUnixEpochTimeObservable() -> Observable<UInt64> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeUnixEpochTimeRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeUnixEpochTime(request, handler: { (response) in
-
-                
-                     
-                let unixEpochTime = response.timeUs
-                    
-                
-
-                
-                observer.onNext(unixEpochTime)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeUnixEpochTime(.init(), handler: $0) },
+                               decode: { $0.timeUs })
     }
-
 
     /**
      Subscribe to 'Distance Sensor' updates.
@@ -3737,33 +3205,10 @@ public class Telemetry {
 
 
     private func createDistanceSensorObservable() -> Observable<DistanceSensor> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeDistanceSensorRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeDistanceSensor(request, handler: { (response) in
-
-                
-                     
-                let distanceSensor = DistanceSensor.translateFromRpc(response.distanceSensor)
-                
-
-                
-                observer.onNext(distanceSensor)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
+        checkedTelemetryStream(start: { [service] in service.subscribeDistanceSensor(.init(), handler: $0) }) {
+            guard $0.hasDistanceSensor else { throw RuntimeTelemetryError("Missing distanceSensor payload") }
+            return DistanceSensor.translateFromRpc($0.distanceSensor)
         }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
     }
 
 
@@ -3775,35 +3220,52 @@ public class Telemetry {
 
 
     private func createScaledPressureObservable() -> Observable<ScaledPressure> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeScaledPressureRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeScaledPressure(request, handler: { (response) in
-
-                
-                     
-                let scaledPressure = ScaledPressure.translateFromRpc(response.scaledPressure)
-                
-
-                
-                observer.onNext(scaledPressure)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeScaledPressure(.init(), handler: $0) },
+                               decode: { reply in
+            guard reply.hasScaledPressure else { throw RuntimeTelemetryError("Missing scaled pressure payload") }
+            return ScaledPressure.translateFromRpc(reply.scaledPressure)
+        })
     }
 
+    /// Read-only altitude observations added by MAVSDK 4.3.0. Values are meters.
+    public struct Altitude: Equatable {
+        public let monotonicM: Float?
+        public let meanSeaLevelM: Float?
+        public let localM: Float?
+        public let relativeM: Float?
+        public let terrainM: Float?
+        public let bottomClearanceM: Float?
+        public let timestampUs: UInt64
+
+        init(_ wire: Mavsdk_Rpc_Telemetry_Altitude) {
+            func known(_ value: Float) -> Float? { value.isNaN ? nil : value }
+            monotonicM = known(wire.altitudeMonotonicM)
+            meanSeaLevelM = known(wire.altitudeAmslM)
+            localM = known(wire.altitudeLocalM)
+            relativeM = known(wire.altitudeRelativeM)
+            terrainM = known(wire.altitudeTerrainM)
+            bottomClearanceM = known(wire.bottomClearanceM)
+            timestampUs = wire.timestampUs
+        }
+    }
+
+    public lazy var altitude: Observable<Altitude> = createAltitudeObservable()
+
+    private func createAltitudeObservable() -> Observable<Altitude> {
+        checkedTelemetryStream(start: { [service]
+            (handler: @escaping (Mavsdk_Rpc_Telemetry_AltitudeResponse) -> Void) in
+            service.makeServerStreamingCall(
+                path: "/mavsdk.rpc.telemetry.TelemetryService/SubscribeAltitude",
+                request: Mavsdk_Rpc_Telemetry_SubscribeAltitudeRequest(),
+                callOptions: service.defaultCallOptions,
+                interceptors: [],
+                handler: handler
+            )
+        }) { reply in
+            guard reply.hasAltitude else { throw RuntimeTelemetryError("Missing altitude payload") }
+            return Altitude(reply.altitude)
+        }
+    }
 
     /**
      Subscribe to 'Heading' updates.
@@ -3813,33 +3275,11 @@ public class Telemetry {
 
 
     private func createHeadingObservable() -> Observable<Heading> {
-        return Observable.create { [unowned self] observer in
-            let request = Mavsdk_Rpc_Telemetry_SubscribeHeadingRequest()
-
-            
-
-            let serverStreamingCall = self.service.subscribeHeading(request, handler: { (response) in
-
-                
-                     
-                let heading = Heading.translateFromRpc(response.headingDeg)
-                
-
-                
-                observer.onNext(heading)
-                
-            })
-
-            return Disposables.create {
-                serverStreamingCall.cancel(promise: nil)
-            }
-        }
-        .retry { error in
-            error.map {
-                guard $0 is RuntimeTelemetryError else { throw $0 }
-            }
-        }
-        .share(replay: 1)
+        checkedTelemetryStream(start: { [service] in service.subscribeHeading(.init(), handler: $0) },
+                               decode: { reply in
+            guard reply.hasHeadingDeg else { throw RuntimeTelemetryError("Missing headingDeg payload") }
+            return Heading.translateFromRpc(reply.headingDeg)
+        })
     }
 
     /**
@@ -4024,31 +3464,49 @@ public class Telemetry {
      
      */
     public func setRateAttitude(rateHz: Double) -> Completable {
-        return Completable.create { completable in
+        setRateAttitudeQuaternion(rateHz: rateHz)
+    }
+
+    /// Set the quaternion attitude stream rate, preserving the legacy rate semantics.
+    public func setRateAttitudeQuaternion(rateHz: Double) -> Completable {
+        setAttitudeRate(rateHz, euler: false)
+    }
+
+    /// Set the separate Euler-angle attitude stream rate.
+    public func setRateAttitudeEuler(rateHz: Double) -> Completable {
+        setAttitudeRate(rateHz, euler: true)
+    }
+
+    private func setAttitudeRate(_ rateHz: Double, euler: Bool) -> Completable {
+        Completable.create { receiver in
             var request = Mavsdk_Rpc_Telemetry_SetRateAttitudeRequest()
-
-            
-                
             request.rateHz = rateHz
-                
-            
-
-            do {
-                
-                let response = self.service.setRateAttitude(request)
-
-                let result = try response.response.wait().telemetryResult
-                if (result.result == Mavsdk_Rpc_Telemetry_TelemetryResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(TelemetryError(code: TelemetryResult.Result.translateFromRpc(result.result), description: result.resultStr)))
-                }
-                
-            } catch {
-                completable(.error(error))
+            let options = CallOptions(timeLimit: .timeout(.seconds(15)))
+            // Both v4 attitude requests/responses retain the legacy field numbers and types.
+            let call: UnaryCall<Mavsdk_Rpc_Telemetry_SetRateAttitudeRequest, Mavsdk_Rpc_Telemetry_SetRateAttitudeResponse>
+            if euler {
+                call = self.service.makeUnaryCall(
+                    path: "/mavsdk.rpc.telemetry.TelemetryService/SetRateAttitudeEuler",
+                    request: request, callOptions: options)
+            } else {
+                call = self.service.setRateAttitude(request, callOptions: options)
             }
-
-            return Disposables.create()
+            call.response.whenComplete { response in
+                switch response {
+                case .failure(let error):
+                    receiver(.error(error))
+                case .success(let reply):
+                    let raw = reply.telemetryResult
+                    if reply.hasTelemetryResult && raw.result == .success {
+                        receiver(.completed)
+                    } else {
+                        receiver(.error(TelemetryError(
+                            code: TelemetryResult.Result.translateFromRpc(raw.result),
+                            description: reply.hasTelemetryResult ? raw.resultStr : "Missing attitude rate result")))
+                    }
+                }
+            }
+            return Disposables.create { call.cancel(promise: nil) }
         }
     }
 
@@ -4058,6 +3516,7 @@ public class Telemetry {
      - Parameter rateHz: The requested rate (in Hertz)
      
      */
+    @available(*, deprecated, message: "No camera-attitude-rate endpoint exists in v4; aircraft attitude is a different signal.")
     public func setRateCameraAttitude(rateHz: Double) -> Completable {
         return Completable.create { completable in
             var request = Mavsdk_Rpc_Telemetry_SetRateCameraAttitudeRequest()
@@ -4070,7 +3529,7 @@ public class Telemetry {
 
             do {
                 
-                let response = self.service.setRateCameraAttitude(request)
+                let response = self.service.setRateCameraAttitude(request, callOptions: .init(timeLimit: .timeout(.seconds(15))))
 
                 let result = try response.response.wait().telemetryResult
                 if (result.result == Mavsdk_Rpc_Telemetry_TelemetryResult.Result.success) {
@@ -4080,7 +3539,8 @@ public class Telemetry {
                 }
                 
             } catch {
-                completable(.error(error))
+                completable(.error(LegacyRPCUnavailable.map(error, api: "Telemetry.setRateCameraAttitude",
+                    migration: "No camera-attitude-rate endpoint exists in v4; aircraft attitude is a different signal.")))
             }
 
             return Disposables.create()

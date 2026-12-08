@@ -326,31 +326,108 @@ public class Geofence {
      
      */
     public func uploadGeofence(polygons: [Polygon]) -> Completable {
+        uploadGeofence(polygons: polygons, circles: [])
+    }
+
+    public struct Circle: Equatable {
+        public let center: Point
+        public let radiusM: Float
+        public let fenceType: Polygon.FenceType
+
+        public init(center: Point, radiusM: Float, fenceType: Polygon.FenceType) {
+            self.center = center
+            self.radiusM = radiusM
+            self.fenceType = fenceType
+        }
+    }
+
+    /// Encodes polygons and circles in the v4 geofence data envelope.
+    /// An empty specification is rejected; clearing is a separate operation.
+    public func uploadGeofence(polygons: [Polygon], circles: [Circle]) -> Completable {
+        func valid(_ p: Point) -> Bool {
+            (-90...90).contains(p.latitudeDeg) && (-180...180).contains(p.longitudeDeg)
+        }
+        func known(_ type: Polygon.FenceType) -> Bool {
+            type == .inclusion || type == .exclusion
+        }
+        guard !polygons.isEmpty || !circles.isEmpty else {
+            return .error(RuntimeGeofenceError("An empty geofence is not an upload."))
+        }
+        guard polygons.allSatisfy({ $0.points.count >= 3 && $0.points.allSatisfy(valid) && known($0.fenceType) }),
+              circles.allSatisfy({ valid($0.center) && $0.radiusM.isFinite && $0.radiusM > 0 && known($0.fenceType) }) else {
+            return .error(RuntimeGeofenceError("Invalid geofence geometry or type."))
+        }
         return Completable.create { completable in
-            var request = Mavsdk_Rpc_Geofence_UploadGeofenceRequest()
-
-            
-                
-            polygons.forEach({ elem in request.polygons.append(elem.rpcPolygon) })
-                
-            
-
-            do {
-                
-                let response = self.service.uploadGeofence(request)
-
-                let result = try response.response.wait().geofenceResult
-                if (result.result == Mavsdk_Rpc_Geofence_GeofenceResult.Result.success) {
-                    completable(.completed)
-                } else {
-                    completable(.error(GeofenceError(code: GeofenceResult.Result.translateFromRpc(result.result), description: result.resultStr)))
+            let request = Mavsdk_Rpc_Geofence_UploadGeofenceRequest.with {
+                $0.geofenceData = .with {
+                    $0.polygons = polygons.map(\.rpcPolygon)
+                    $0.circles = circles.map { circle in
+                        .with {
+                            $0.point = circle.center.rpcPoint
+                            $0.radius = circle.radiusM
+                            $0.fenceType = circle.fenceType.rpcFenceType
+                        }
+                    }
                 }
-                
-            } catch {
-                completable(.error(error))
             }
+            let call = self.service.uploadGeofence(request, callOptions: .init(timeLimit: .timeout(.seconds(30))))
+            call.response.whenComplete { response in
+                switch response {
+                case .failure(let error):
+                    completable(.error(error))
+                case .success(let reply):
+                    guard reply.hasGeofenceResult else {
+                        completable(.error(RuntimeGeofenceError("Missing upload result.")))
+                        return
+                    }
+                    let result = reply.geofenceResult
+                    if result.result == .success { completable(.completed) }
+                    else { completable(.error(GeofenceError(code: GeofenceResult.Result.translateFromRpc(result.result), description: result.resultStr))) }
+                }
+            }
+            return Disposables.create { call.cancel(promise: nil) }
+        }
+    }
 
-            return Disposables.create()
+    /// A readback of the boundaries reported by the server; does not change any fence.
+    public struct Boundaries: Equatable {
+        public let polygons: [Polygon]
+        public let circles: [Circle]
+    }
+
+    /// Reads the current v4 geofence, including native circles.
+    /// An explicitly empty boundary set is valid; a missing payload is not.
+    public func downloadGeofence() -> Single<Boundaries> {
+        Single.create { receiver in
+            let call: UnaryCall<Mavsdk_Rpc_Geofence_DownloadGeofenceRequest, Mavsdk_Rpc_Geofence_DownloadGeofenceResponse> =
+                self.service.makeUnaryCall(
+                    path: "/mavsdk.rpc.geofence.GeofenceService/DownloadGeofence", request: .init(),
+                    callOptions: .init(timeLimit: .timeout(.seconds(30))))
+            call.response.whenComplete { response in
+                receiver(response.flatMap { reply in
+                    guard let rawResult = reply.geofenceResult else {
+                        return .failure(RuntimeGeofenceError("Missing download result."))
+                    }
+                    let result = GeofenceResult.translateFromRpc(rawResult)
+                    guard result.result == .success else {
+                        return .failure(GeofenceError(code: result.result, description: result.resultStr))
+                    }
+                    guard let data = reply.geofenceData else {
+                        return .failure(RuntimeGeofenceError("Missing downloaded boundaries."))
+                    }
+                    return Result {
+                        let circles = try data.circles.map { circle in
+                            guard let center = circle.point else {
+                                throw RuntimeGeofenceError("Missing circle center.")
+                            }
+                            return Circle(center: Point.translateFromRpc(center), radiusM: circle.radius,
+                                          fenceType: Polygon.FenceType.translateFromRpc(circle.fenceType))
+                        }
+                        return Boundaries(polygons: data.polygons.map(Polygon.translateFromRpc), circles: circles)
+                    }
+                })
+            }
+            return Disposables.create { call.cancel(promise: nil) }
         }
     }
 

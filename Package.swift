@@ -1,11 +1,11 @@
-// swift-tools-version:5.4
+// swift-tools-version:5.9
 import PackageDescription
 
 let package = Package(
   name: "Mavsdk",
   platforms: [
-    .iOS(.v13),
-    .macOS(.v10_15)
+    .iOS(.v15),
+    .macOS("15.0")
   ],
   products: [
     .library(name: "Mavsdk",
@@ -31,6 +31,7 @@ let package = Package(
   targets: [
     .target(name: "Mavsdk",
             dependencies: [
+                .target(name: "MavsdkServer"),
                 .product(name: "GRPC", package: "grpc-swift"),
                 .product(name: "RxSwift", package: "RxSwift"),
                 .product(name: "RxBlocking", package: "RxSwift")
@@ -46,12 +47,15 @@ let package = Package(
                 "mavsdk_server"
             ]
     ),
-    .binaryTarget(name: "mavsdk_server",
-                      url: "https://github.com/mavlink/MAVSDK/releases/download/v1.4.17/mavsdk_server.xcframework.zip",
-                      checksum: "e5b1f13add15892aba1315412d9aa9a9eb4eb565512e87325819d7f23dde8aec"),
+    .binaryTarget(
+      name: "mavsdk_server",
+      url: "https://github.com/mavlink/MAVSDK/releases/download/v4.4.0/mavsdk_server.xcframework.zip",
+      checksum: "4a4b146c5839cd57cfdb387611548deaea87ada522c3b4974413f552f0a6a20d"
+    ),
     .testTarget(name: "MavsdkTests",
                 dependencies: [
                   "Mavsdk",
+                  "MavsdkServer",
                   .product(name: "RxTest", package: "RxSwift"),
                   .product(name: "RxBlocking", package: "RxSwift")
                 ]
