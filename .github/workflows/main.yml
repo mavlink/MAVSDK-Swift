@@ -27,7 +27,7 @@ jobs:
         run: bash verification-tools/verify-apple-candidate.sh debug
       - name: Release tests
         timeout-minutes: 24
-        run: bash verification-tools/verify-apple-candidate.sh release
+        run: python3 verification-tools/capture-stalled-xctest.py 540 -- bash verification-tools/verify-apple-candidate.sh release
   generate-docs:
     name: generate documentation
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
