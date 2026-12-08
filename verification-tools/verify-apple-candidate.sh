@@ -53,6 +53,20 @@ if [[ "$phase" != release ]]; then
     python3 verification-tools/check-binary-deployment-targets.py "$SCRATCH/package.json" "$framework"
 fi
 if [[ "$phase" != debug ]]; then
-    swift test "${args[@]}" --force-resolved-versions -c release
+    # Separate the optimized build from XCTest execution. Use the native
+    # XCTest harness directly so CI can show the last case even on a timeout.
+    swift build "${args[@]}" --force-resolved-versions --build-tests -c release
+    release_bin="$(swift build "${args[@]}" --show-bin-path -c release)"
+    found_release_tests=0
+    for bundle in "$release_bin"/*.xctest; do
+        [[ -d "$bundle" ]] || continue
+        found_release_tests=1
+        echo "Running optimized XCTest bundle: $(basename "$bundle")"
+        NSUnbufferedIO=YES xcrun xctest "$bundle"
+    done
+    if [[ "$found_release_tests" -ne 1 ]]; then
+        echo "No optimized XCTest bundle found in $release_bin." >&2
+        exit 1
+    fi
 fi
 git diff --exit-code -- Package.resolved
